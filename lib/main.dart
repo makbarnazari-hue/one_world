@@ -4,6 +4,8 @@ import 'home_feed.dart';
 import 'groups_screen.dart';
 import 'business_screen.dart';
 import 'profile_screen.dart';
+import 'aqua_globe_icon.dart';
+import 'app_language.dart';
 
 void main() {
   runApp(const OneWorldApp());
@@ -19,17 +21,7 @@ class OneWorldApp extends StatefulWidget {
 class _OneWorldAppState extends State<OneWorldApp> {
   bool _isLoggedIn = false;
 
-  void _handleLoginSuccess() {
-    setState(() {
-      _isLoggedIn = true;
-    });
-  }
-
-  void _handleLogout() {
-    setState(() {
-      _isLoggedIn = false;
-    });
-  }
+  void _refresh() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
@@ -37,23 +29,32 @@ class _OneWorldAppState extends State<OneWorldApp> {
       title: 'One World',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0A66C2),
-          brightness: Brightness.light,
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0083B0)),
+        scaffoldBackgroundColor: const Color(0xFFF2F9FC),
         useMaterial3: true,
       ),
       home: _isLoggedIn
-          ? MainNavigationScreen(onLogout: _handleLogout)
-          : LoginScreen(onLoginSuccess: _handleLoginSuccess),
+          ? MainNavigationScreen(
+              onLogout: () => setState(() => _isLoggedIn = false),
+              onLanguageChanged: _refresh,
+            )
+          : LoginScreen(
+              onLoginSuccess: () => setState(() => _isLoggedIn = true),
+              onLanguageChanged: _refresh,
+            ),
     );
   }
 }
 
 class MainNavigationScreen extends StatefulWidget {
   final VoidCallback onLogout;
+  final VoidCallback onLanguageChanged;
 
-  const MainNavigationScreen({super.key, required this.onLogout});
+  const MainNavigationScreen({
+    super.key,
+    required this.onLogout,
+    required this.onLanguageChanged,
+  });
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -61,6 +62,30 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
+
+  void _showLanguageSheet() {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(16),
+        children: AppLanguage.languageNames.entries.map((e) {
+          return ListTile(
+            leading: const Icon(Icons.language, color: Color(0xFF0083B0)),
+            title: Text(e.value),
+            trailing: AppLanguage.currentLang == e.key
+                ? const Icon(Icons.check_circle, color: Color(0xFF00B4DB))
+                : null,
+            onTap: () {
+              setState(() => AppLanguage.currentLang = e.key);
+              widget.onLanguageChanged();
+              Navigator.pop(ctx);
+            },
+          );
+        }).toList(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,50 +96,40 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ProfileScreen(onLogout: widget.onLogout),
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [
-            Icon(Icons.public, color: Color(0xFF0A66C2)),
-            SizedBox(width: 8),
-            Text('One World', style: TextStyle(fontWeight: FontWeight.bold)),
+    return Directionality(
+      textDirection: AppLanguage.textDirection,
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          title: const Row(
+            children: [
+              AquaGlobeIcon(size: 32),
+              SizedBox(width: 10),
+              Text('One World', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF005C97))),
+            ],
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.language, color: Color(0xFF0083B0)),
+              onPressed: _showLanguageSheet,
+            ),
+            IconButton(icon: const Icon(Icons.search, color: Color(0xFF005C97)), onPressed: () {}),
+            IconButton(icon: const Icon(Icons.notifications_none, color: Color(0xFF005C97)), onPressed: () {}),
           ],
         ),
-        actions: [
-          IconButton(icon: const Icon(Icons.search), onPressed: () {}),
-          IconButton(icon: const Icon(Icons.notifications_none), onPressed: () {}),
-        ],
-      ),
-      body: pages[_selectedIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'کور',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups),
-            label: 'ګروپونه',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: 'کاروبار',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'پروفایل',
-          ),
-        ],
+        body: pages[_selectedIndex],
+        bottomNavigationBar: NavigationBar(
+          backgroundColor: Colors.white,
+          indicatorColor: const Color(0xFFE0F7FA),
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home, color: Color(0xFF0083B0)), label: AppLanguage.t('home')),
+            NavigationDestination(icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups, color: Color(0xFF0083B0)), label: AppLanguage.t('groups')),
+            NavigationDestination(icon: const Icon(Icons.storefront_outlined), selectedIcon: const Icon(Icons.storefront, color: Color(0xFF0083B0)), label: AppLanguage.t('business')),
+            NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person, color: Color(0xFF0083B0)), label: AppLanguage.t('profile')),
+          ],
+        ),
       ),
     );
   }
