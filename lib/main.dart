@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'login_screen.dart';
+import 'home_feed.dart';
 
 void main() {
   runApp(const OneWorldApp());
@@ -51,7 +52,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
 
   final List<Widget> _pages = const [
-    Center(child: Text('One World - کور پاڼه (Feed)', style: TextStyle(fontSize: 18))),
+    HomeFeedScreen(),
     Center(child: Text('ګروپونه (Groups)', style: TextStyle(fontSize: 18))),
     Center(child: Text('کاروبار (Business)', style: TextStyle(fontSize: 18))),
     Center(child: Text('پروفایل (Profile)', style: TextStyle(fontSize: 18))),
