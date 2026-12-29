@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "241291623674",
+    "firebase_url": "https://one-world-201db-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "one-world-201db",
+    "storage_bucket": "one-world-201db.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:241291623674:android:1caad3bec41e3b5e401d43",
+        "android_client_info": {
+          "package_name": "com.example.one_world"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7W7K0BZrIEUwBGBLHAx_vj5aM-ozFWj0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
