@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'aqua_globe_icon.dart';
+import 'app_language.dart';
 
 class LoginScreen extends StatefulWidget {
   final VoidCallback onLoginSuccess;
+  final VoidCallback onLanguageChanged;
 
-  const LoginScreen({super.key, required this.onLoginSuccess});
+  const LoginScreen({
+    super.key,
+    required this.onLoginSuccess,
+    required this.onLanguageChanged,
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -14,191 +21,178 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _usePhone = false;
   bool _obscurePassword = true;
 
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _passwordController = TextEditingController();
+  void _pickLanguage() {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(16),
+        children: AppLanguage.languageNames.entries.map((e) {
+          return ListTile(
+            leading: const Icon(Icons.language, color: Color(0xFF0083B0)),
+            title: Text(e.value),
+            trailing: AppLanguage.currentLang == e.key
+                ? const Icon(Icons.check_circle, color: Color(0xFF00B4DB))
+                : null,
+            onTap: () {
+              setState(() => AppLanguage.currentLang = e.key);
+              widget.onLanguageChanged();
+              Navigator.pop(ctx);
+            },
+          );
+        }).toList(),
+      ),
+    );
+  }
 
-  void _submit() {
-    widget.onLoginSuccess();
+  Widget _buildTab(String label, bool active, VoidCallback onTap) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFF0083B0) : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: active ? Colors.white : const Color(0xFF005C97),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _inputStyle(String label, IconData icon, {Widget? suffix}) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: const Color(0xFF0083B0)),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: const Color(0xFFF2F9FC),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.public, size: 75, color: Colors.blueAccent),
-                const SizedBox(height: 10),
-                const Text(
-                  'One World',
-                  style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+    return Directionality(
+      textDirection: AppLanguage.textDirection,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFE0F7FA),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: ActionChip(
+                    avatar: const Icon(Icons.language, size: 18, color: Color(0xFF0083B0)),
+                    label: Text(AppLanguage.languageNames[AppLanguage.currentLang]!.split(' ')[0]),
+                    backgroundColor: Colors.white,
+                    onPressed: _pickLanguage,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  _isLogin
-                      ? 'خپل حساب ته ننوځئ'
-                      : 'د One World نوی حساب جوړ کړئ',
-                  style: TextStyle(fontSize: 15, color: Colors.grey[600]),
-                ),
-                const SizedBox(height: 24),
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.grey[200],
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => _usePhone = false),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            decoration: BoxDecoration(
-                              color: !_usePhone ? Colors.blueAccent : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
+              ),
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Card(
+                      elevation: 6,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                      child: Padding(
+                        padding: const EdgeInsets.all(22),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const AquaGlobeIcon(size: 65),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'One World',
+                              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Color(0xFF005C97)),
                             ),
-                            child: Center(
-                              child: Text(
-                                'ایمیل (Email)',
-                                style: TextStyle(
-                                  color: !_usePhone ? Colors.white : Colors.black87,
-                                  fontWeight: FontWeight.bold,
+                            Text(
+                              _isLogin ? AppLanguage.t('login_title') : AppLanguage.t('signup_title'),
+                              style: TextStyle(color: Colors.grey[600]),
+                            ),
+                            const SizedBox(height: 20),
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE0F7FA),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Row(
+                                children: [
+                                  _buildTab(AppLanguage.t('email'), !_usePhone, () => setState(() => _usePhone = false)),
+                                  _buildTab(AppLanguage.t('phone'), _usePhone, () => setState(() => _usePhone = true)),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            if (!_isLogin) ...[
+                              TextField(decoration: _inputStyle(AppLanguage.t('full_name'), Icons.person_outline)),
+                              const SizedBox(height: 12),
+                            ],
+                            TextField(
+                              keyboardType: _usePhone ? TextInputType.phone : TextInputType.emailAddress,
+                              decoration: _inputStyle(
+                                _usePhone ? AppLanguage.t('phone') : AppLanguage.t('email'),
+                                _usePhone ? Icons.phone_android : Icons.email_outlined,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              obscureText: _obscurePassword,
+                              decoration: _inputStyle(
+                                AppLanguage.t('password'),
+                                Icons.lock_outline,
+                                suffix: IconButton(
+                                  icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
+                                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => _usePhone = true),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            decoration: BoxDecoration(
-                              color: _usePhone ? Colors.blueAccent : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Center(
-                              child: Text(
-                                'ټلیفون نمبر',
-                                style: TextStyle(
-                                  color: _usePhone ? Colors.white : Colors.black87,
-                                  fontWeight: FontWeight.bold,
+                            const SizedBox(height: 20),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 50,
+                              child: ElevatedButton(
+                                onPressed: widget.onLoginSuccess,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF0083B0),
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
+                                child: Text(
+                                  _isLogin ? AppLanguage.t('login_btn') : AppLanguage.t('signup_btn'),
+                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                                 ),
                               ),
                             ),
-                          ),
+                            TextButton(
+                              onPressed: () => setState(() => _isLogin = !_isLogin),
+                              child: Text(_isLogin ? AppLanguage.t('no_account') : AppLanguage.t('have_account')),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                if (!_isLogin) ...[
-                  TextField(
-                    controller: _nameController,
-                    decoration: InputDecoration(
-                      labelText: 'بشپړ نوم',
-                      prefixIcon: const Icon(Icons.person_outline),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                if (!_usePhone)
-                  TextField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      labelText: 'ایمیل پته (example@gmail.com)',
-                      prefixIcon: const Icon(Icons.email_outlined),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  )
-                else
-                  TextField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(
-                      labelText: 'ټلیفون نمبر (07XXXXXXXX)',
-                      prefixIcon: const Icon(Icons.phone_android),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: _obscurePassword,
-                  decoration: InputDecoration(
-                    labelText: 'پاسورډ (Password)',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(_obscurePassword
-                          ? Icons.visibility_off
-                          : Icons.visibility),
-                      onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
-                      },
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blueAccent,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(
-                      _isLogin ? 'ننوتل (Login)' : 'حساب جوړول (Sign Up)',
-                      style: const TextStyle(fontSize: 18),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      _isLogin = !_isLogin;
-                    });
-                  },
-                  child: Text(
-                    _isLogin
-                        ? 'حساب نه لرئ؟ نوی حساب جوړ کړئ'
-                        : 'مخکې حساب لرئ؟ دلته ننوځئ',
-                    style: const TextStyle(fontSize: 15),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
