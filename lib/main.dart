@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'login_screen.dart';
 import 'home_feed.dart';
 import 'groups_screen.dart';
@@ -7,7 +9,9 @@ import 'profile_screen.dart';
 import 'aqua_globe_icon.dart';
 import 'app_language.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   runApp(const OneWorldApp());
 }
 
@@ -19,8 +23,6 @@ class OneWorldApp extends StatefulWidget {
 }
 
 class _OneWorldAppState extends State<OneWorldApp> {
-  bool _isLoggedIn = false;
-
   void _refresh() => setState(() {});
 
   @override
@@ -33,15 +35,31 @@ class _OneWorldAppState extends State<OneWorldApp> {
         scaffoldBackgroundColor: const Color(0xFFF2F9FC),
         useMaterial3: true,
       ),
-      home: _isLoggedIn
-          ? MainNavigationScreen(
-              onLogout: () => setState(() => _isLoggedIn = false),
+      home: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+          final user = snapshot.data;
+          // یوازې هغه وخت اصلي صفحې ته اجازه ورکوي چې اصلي ایمیل تایید شوی وي یا په سم نمبر داخل شوی وي
+          if (user != null && (user.emailVerified || user.phoneNumber != null)) {
+            return MainNavigationScreen(
+              onLogout: () async {
+                await FirebaseAuth.instance.signOut();
+                _refresh();
+              },
               onLanguageChanged: _refresh,
-            )
-          : LoginScreen(
-              onLoginSuccess: () => setState(() => _isLoggedIn = true),
-              onLanguageChanged: _refresh,
-            ),
+            );
+          }
+          return LoginScreen(
+            onLoginSuccess: _refresh,
+            onLanguageChanged: _refresh,
+          );
+        },
+      ),
     );
   }
 }
