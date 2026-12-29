@@ -1,11 +1,25 @@
 import 'package:flutter/material.dart';
+import 'login_screen.dart';
 
 void main() {
   runApp(const OneWorldApp());
 }
 
-class OneWorldApp extends StatelessWidget {
+class OneWorldApp extends StatefulWidget {
   const OneWorldApp({super.key});
+
+  @override
+  State<OneWorldApp> createState() => _OneWorldAppState();
+}
+
+class _OneWorldAppState extends State<OneWorldApp> {
+  bool _isLoggedIn = false;
+
+  void _handleLoginSuccess() {
+    setState(() {
+      _isLoggedIn = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,32 +33,32 @@ class OneWorldApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const HomeScreen(),
+      home: _isLoggedIn
+          ? const MainNavigationScreen()
+          : LoginScreen(onLoginSuccess: _handleLoginSuccess),
     );
   }
 }
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+class MainNavigationScreen extends StatefulWidget {
+  const MainNavigationScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
 
   final List<Widget> _pages = const [
-    Center(child: Text('One World - کور پاڼه (Feed)', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold))),
-    Center(child: Text('ګروپونه او ټولنه (Groups)', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold))),
-    Center(child: Text('کاروبار او بازار (Business)', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold))),
-    Center(child: Text('زما پروفایل (Profile)', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold))),
+    Center(child: Text('One World - کور پاڼه (Feed)', style: TextStyle(fontSize: 18))),
+    Center(child: Text('ګروپونه (Groups)', style: TextStyle(fontSize: 18))),
+    Center(child: Text('کاروبار (Business)', style: TextStyle(fontSize: 18))),
+    Center(child: Text('پروفایل (Profile)', style: TextStyle(fontSize: 18))),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.of(context).size.width >= 700;
-
     return Scaffold(
       appBar: AppBar(
         title: const Row(
@@ -59,35 +73,37 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(icon: const Icon(Icons.notifications_none), onPressed: () {}),
         ],
       ),
-      body: Row(
-        children: [
-          if (isDesktop)
-            NavigationRail(
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-              labelType: NavigationRailLabelType.all,
-              destinations: const [
-                NavigationRailDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: Text('کور')),
-                NavigationRailDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: Text('ګروپونه')),
-                NavigationRailDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: Text('کاروبار')),
-                NavigationRailDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: Text('پروفایل')),
-              ],
-            ),
-          Expanded(child: _pages[_selectedIndex]),
+      body: _pages[_selectedIndex],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) {
+          setState(() {
+            _selectedIndex = index;
+          });
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'کور',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.groups_outlined),
+            selectedIcon: Icon(Icons.groups),
+            label: 'ګروپونه',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.storefront_outlined),
+            selectedIcon: Icon(Icons.storefront),
+            label: 'کاروبار',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'پروفایل',
+          ),
         ],
       ),
-      bottomNavigationBar: isDesktop
-          ? null
-          : NavigationBar(
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'کور'),
-                NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'ګروپونه'),
-                NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: 'کاروبار'),
-                NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'پروفایل'),
-              ],
-            ),
     );
   }
 }
