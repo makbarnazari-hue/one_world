@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'login_screen.dart';
 import 'home_feed.dart';
+import 'groups_screen.dart';
+import 'business_screen.dart';
+import 'profile_screen.dart';
 
 void main() {
   runApp(const OneWorldApp());
@@ -22,6 +25,12 @@ class _OneWorldAppState extends State<OneWorldApp> {
     });
   }
 
+  void _handleLogout() {
+    setState(() {
+      _isLoggedIn = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -35,14 +44,16 @@ class _OneWorldAppState extends State<OneWorldApp> {
         useMaterial3: true,
       ),
       home: _isLoggedIn
-          ? const MainNavigationScreen()
+          ? MainNavigationScreen(onLogout: _handleLogout)
           : LoginScreen(onLoginSuccess: _handleLoginSuccess),
     );
   }
 }
 
 class MainNavigationScreen extends StatefulWidget {
-  const MainNavigationScreen({super.key});
+  final VoidCallback onLogout;
+
+  const MainNavigationScreen({super.key, required this.onLogout});
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -51,15 +62,15 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
 
-  final List<Widget> _pages = const [
-    HomeFeedScreen(),
-    Center(child: Text('ګروپونه (Groups)', style: TextStyle(fontSize: 18))),
-    Center(child: Text('کاروبار (Business)', style: TextStyle(fontSize: 18))),
-    Center(child: Text('پروفایل (Profile)', style: TextStyle(fontSize: 18))),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final List<Widget> pages = [
+      const HomeFeedScreen(),
+      const GroupsScreen(),
+      const BusinessScreen(),
+      ProfileScreen(onLogout: widget.onLogout),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         title: const Row(
@@ -74,7 +85,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           IconButton(icon: const Icon(Icons.notifications_none), onPressed: () {}),
         ],
       ),
-      body: _pages[_selectedIndex],
+      body: pages[_selectedIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) {
