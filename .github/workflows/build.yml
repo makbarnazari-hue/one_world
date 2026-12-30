@@ -26,7 +26,7 @@ jobs:
       - name: Create Android & Web Project
         run: flutter create --platforms=android,web --org com.example --project-name one_world .
 
-      - name: Configure Firebase and Permissions
+      - name: Configure Firebase, ZegoFix and Permissions
         run: |
           cp google-services.json android/app/google-services.json
           python3 -c '
@@ -46,6 +46,13 @@ jobs:
                       t = t.replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\")")
                   t = t.replace("minSdk = flutter.minSdkVersion", "minSdk = 23").replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
                   f.write_text(t)
+          for p in ["android/build.gradle.kts", "android/build.gradle"]:
+              f = pathlib.Path(p)
+              if f.exists():
+                  t = f.read_text()
+                  fix = "\nallprojects {\n    subprojects { sub ->\n        if (sub.name == \"zego_zim\") {\n            sub.buildscript.repositories.metaClass.jcenter = { -> mavenCentral() }\n        }\n    }\n}\n"
+                  if "zego_zim" not in t and p.endswith(".gradle"):
+                      f.write_text(t + fix)
           m_path = pathlib.Path("android/app/src/main/AndroidManifest.xml")
           if m_path.exists():
               m_txt = m_path.read_text()
@@ -55,7 +62,9 @@ jobs:
           '
 
       - name: Install Dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
+          find ~/.pub-cache -name "build.gradle" -path "*zego_zim*" -exec sed -i 's/jcenter()/mavenCentral()/g' {} +
 
       - name: Build Android APK
         run: flutter build apk --release
