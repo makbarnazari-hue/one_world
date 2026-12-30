@@ -55,12 +55,11 @@ jobs:
                   m_path.write_text(m_txt.replace("<application", perms + "<application"))
           '
 
-      - name: Install Dependencies and Patch Zego
+      - name: Install Dependencies and Patch All Plugins
         run: |
           flutter pub get
-          find ~/.pub-cache -name "build.gradle" -path "*zego*" -exec sed -i 's/jcenter()/mavenCentral()/g' {} + || true
-          find ~/.pub-cache -name "build.gradle" -path "*zego*" -exec sed -i 's/compileSdkVersion 31/compileSdkVersion 36/g' {} + || true
-          find ~/.pub-cache -name "build.gradle" -path "*zego*" -exec sed -i 's/compileSdk 31/compileSdk 36/g' {} + || true
+          find ~/.pub-cache -name "build.gradle*" -exec sed -i 's/jcenter()/mavenCentral()/g' {} + || true
+          find ~/.pub-cache -name "build.gradle*" -exec sed -i -E 's/compileSdk(Version)?[[:space:]]*=*[[:space:]]*(2[0-9]|3[0-5])/compileSdkVersion 36/g' {} + || true
 
       - name: Build Android APK
         run: flutter build apk --release
