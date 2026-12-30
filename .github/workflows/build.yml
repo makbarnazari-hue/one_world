@@ -49,7 +49,7 @@ jobs:
                   if "com.google.gms.google-services" not in t:
                       t = t.replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\")")
                   t = t.replace("minSdk = flutter.minSdkVersion", "minSdk = 23").replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
-                  t = t.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 36").replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 36")
+                  t = t.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 37").replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 37")
                   if p.endswith(".kts") and "checkReleaseBuilds" not in t:
                       t += "\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n"
                   elif p.endswith(".gradle") and "checkReleaseBuilds" not in t:
@@ -67,8 +67,8 @@ jobs:
         run: |
           flutter pub get
           find ~/.pub-cache -name "build.gradle" -exec sed -i 's/jcenter()/mavenCentral()/g' {} + || true
-          find ~/.pub-cache -name "build.gradle" -exec sed -i -E 's/compileSdk(Version)?[[:space:]]*=*[[:space:]]*(2[0-9]|3[0-5])/compileSdkVersion 36/g' {} + || true
-          find ~/.pub-cache -name "build.gradle.kts" -exec sed -i -E 's/compileSdk(Version)?[[:space:]]*=*[[:space:]]*(2[0-9]|3[0-5])/compileSdk = 36/g' {} + || true
+          find ~/.pub-cache -name "build.gradle" -exec sed -i -E 's/compileSdk(Version)?[[:space:]]*=*[[:space:]]*(2[0-9]|3[0-6])/compileSdkVersion 37/g' {} + || true
+          find ~/.pub-cache -name "build.gradle.kts" -exec sed -i -E 's/compileSdk(Version)?[[:space:]]*=*[[:space:]]*(2[0-9]|3[0-6])/compileSdk = 37/g' {} + || true
 
       - name: Build Android APK
         run: flutter build apk --release
