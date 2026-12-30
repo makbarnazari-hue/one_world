@@ -1,3 +1,4 @@
+
 name: Build One World APK & Web
 
 on:
@@ -45,14 +46,18 @@ jobs:
                   if "com.google.gms.google-services" not in t:
                       t = t.replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\")")
                   t = t.replace("minSdk = flutter.minSdkVersion", "minSdk = 23").replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
+                  t = t.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 35").replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 35")
                   f.write_text(t)
           for p in ["android/build.gradle.kts", "android/build.gradle"]:
               f = pathlib.Path(p)
               if f.exists():
                   t = f.read_text()
-                  fix = "\nallprojects {\n    subprojects { sub ->\n        if (sub.name == \"zego_zim\") {\n            sub.buildscript.repositories.metaClass.jcenter = { -> mavenCentral() }\n        }\n    }\n}\n"
-                  if "zego_zim" not in t and p.endswith(".gradle"):
+                  fix = "\nsubprojects {\n    afterEvaluate { project ->\n        if (project.hasProperty(\"android\")) {\n            project.android {\n                compileSdkVersion 35\n            }\n        }\n    }\n}\n"
+                  if "compileSdkVersion 35" not in t and p.endswith(".gradle"):
                       f.write_text(t + fix)
+                  fix_kts = "\nsubprojects {\n    afterEvaluate {\n        extensions.findByName(\"android\")?.let {\n            (it as com.android.build.gradle.BaseExtension).compileSdkVersion(35)\n        }\n    }\n}\n"
+                  if "compileSdkVersion(35)" not in t and p.endswith(".gradle.kts"):
+                      f.write_text(t + fix_kts)
           m_path = pathlib.Path("android/app/src/main/AndroidManifest.xml")
           if m_path.exists():
               m_txt = m_path.read_text()
@@ -64,7 +69,7 @@ jobs:
       - name: Install Dependencies
         run: |
           flutter pub get
-          find ~/.pub-cache -name "build.gradle" -path "*zego_zim*" -exec sed -i 's/jcenter()/mavenCentral()/g' {} +
+          find ~/.pub-cache -name "build.gradle" -path "*zego_zim*" -exec sed -i 's/jcenter()/mavenCentral()/g' {} + || true
 
       - name: Build Android APK
         run: flutter build apk --release
