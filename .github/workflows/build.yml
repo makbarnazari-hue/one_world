@@ -66,6 +66,8 @@ jobs:
       - name: Install Dependencies and Patch All Plugins
         run: |
           flutter pub get
+          dart run flutter_launcher_icons
+
           find ~/.pub-cache -name "build.gradle" -exec sed -i 's/jcenter()/mavenCentral()/g' {} + || true
           find ~/.pub-cache -name "build.gradle" -exec sed -i 's/flutter.compileSdkVersion/37/g' {} + || true
           find ~/.pub-cache -name "build.gradle.kts" -exec sed -i 's/flutter.compileSdkVersion/37/g' {} + || true
