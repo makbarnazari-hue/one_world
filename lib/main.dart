@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -13,10 +14,11 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:zego_uikit/zego_uikit.dart';
 import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
 import 'package:zego_uikit_signaling_plugin/zego_uikit_signaling_plugin.dart';
+import 'login_screen.dart';
 
-const int zegoAppID = 788923954;
+const int zegoAppID = 788923854;
 const String zegoAppSign =
-    "02bc674b3f7197ddb59c1770aab8bc06d3a71c36a482057d37bfb37ead6c29da";
+    "02bc674b3f7197deb59c1770aab8bc06d5a71c30a482057d37bfb37ead5c29da";
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -25,9 +27,9 @@ void main() async {
   await Firebase.initializeApp();
   ZegoUIKitPrebuiltCallInvitationService().setNavigatorKey(navigatorKey);
   ZegoUIKit().initLog().then((value) {
-    ZegoUIKitPrebuiltCallInvitationService().useSystemCallingUI(
-      [ZegoUIKitSignalingPlugin()],
-    );
+    ZegoUIKitPrebuiltCallInvitationService().useSystemCallingUI([
+      ZegoUIKitSignalingPlugin(),
+    ]);
     runApp(const OneWorldApp());
   });
 }
@@ -57,7 +59,10 @@ class OneWorldApp extends StatelessWidget {
           if (snapshot.hasData && snapshot.data != null) {
             return MainHomeScreen(currentUser: snapshot.data!);
           }
-          return const AuthScreen();
+          return LoginScreen(
+            onLoginSuccess: () {},
+            onLanguageChanged: () {},
+          );
         },
       ),
     );
