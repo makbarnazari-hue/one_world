@@ -32,7 +32,8 @@ dev_dependencies:
 
 flutter_launcher_icons:
   android: true
-  ios: true
+  ios: false
+  
   image_path: "file_00000000f04c92119483ea6c216b4356.png"
 
 flutter:
