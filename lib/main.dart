@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:zego_uikit/zego_uikit.dart';
 import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
 import 'package:zego_uikit_signaling_plugin/zego_uikit_signaling_plugin.dart';
+import 'app_language.dart';
 import 'login_screen.dart';
 import 'home_feed.dart';
 import 'chat_screen.dart';
@@ -27,23 +29,39 @@ class OneWorldApp extends StatelessWidget {
   const OneWorldApp({super.key});
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: navigatorKey,
-      debugShowCheckedModeBanner: false,
-      title: 'One World',
-      theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true, scaffoldBackgroundColor: const Color(0xFFF0F2F5)),
-      home: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Scaffold(body: Center(child: CircularProgressIndicator()));
-          }
-          if (snapshot.hasData && snapshot.data != null) {
-            return MainHomeScreen(currentUser: snapshot.data!);
-          }
-          return LoginScreen(onLoginSuccess: () {}, onLanguageChanged: () {});
-        },
-      ),
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLanguage.langNotifier,
+      builder: (context, lang, _) {
+        return MaterialApp(
+          navigatorKey: navigatorKey,
+          debugShowCheckedModeBanner: false,
+          title: 'One World',
+          theme: ThemeData.dark().copyWith(
+            scaffoldBackgroundColor: const Color(0xFF0D0D0D),
+            primaryColor: const Color(0xFFD4AF37),
+            colorScheme: const ColorScheme.dark(
+              primary: Color(0xFFD4AF37),
+              secondary: Color(0xFFF3D066),
+              surface: Color(0xFF1A1710),
+            ),
+          ),
+          home: StreamBuilder<User?>(
+            stream: FirebaseAuth.instance.authStateChanges(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFFD4AF37))));
+              }
+              if (snapshot.hasData && snapshot.data != null) {
+                return MainHomeScreen(currentUser: snapshot.data!);
+              }
+              return LoginScreen(
+                onLoginSuccess: () {},
+                onLanguageChanged: () => AppLanguage.langNotifier.value = AppLanguage.currentLang,
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }
@@ -55,14 +73,23 @@ class MainHomeScreen extends StatefulWidget {
   State<MainHomeScreen> createState() => _MainHomeScreenState();
 }
 
-class _MainHomeScreenState extends State<MainHomeScreen> {
+class _MainHomeScreenState extends State<MainHomeScreen> with WidgetsBindingObserver {
   int _tab = 0;
   final _searchCtrl = TextEditingController();
   String _query = '';
+  static const _gold = Color(0xFFD4AF37);
+  static const _card = Color(0xFF1A1710);
+
+  void _snd() {
+    SystemSound.play(SystemSoundType.click);
+    HapticFeedback.lightImpact();
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _setOnline(true);
     ZegoUIKitPrebuiltCallInvitationService().init(
       appID: zegoAppID,
       appSign: zegoAppSign,
@@ -72,50 +99,90 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     );
   }
 
-  String _chatRoomId(String uid1, String uid2) => uid1.compareTo(uid2) < 0 ? '${uid1}_$uid2' : '${uid2}_$uid1';
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _setOnline(false);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _setOnline(state == AppLifecycleState.resumed);
+  }
+
+  Future<void> _setOnline(bool online) async {
+    await FirebaseFirestore.instance.collection('users').doc(widget.currentUser.uid).set({
+      'isOnline': online,
+      'lastSeen': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  String _chatRoomId(String u1, String u2) => u1.compareTo(u2) < 0 ? '${u1}_$u2' : '${u2}_$u1';
+  void _pickLanguage() {
+    _snd();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: _card,
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        children: AppLanguage.languageNames.entries
+            .map(
+              (e) => ListTile(
+                title: Text(e.value, style: const TextStyle(color: Colors.white)),
+                trailing: AppLanguage.currentLang == e.key ? const Icon(Icons.check, color: _gold) : null,
+                onTap: () {
+                  _snd();
+                  setState(() => AppLanguage.currentLang = e.key);
+                  AppLanguage.langNotifier.value = e.key;
+                  Navigator.pop(ctx);
+                },
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final uid = widget.currentUser.uid;
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 1,
-        title: const Text('One World', style: TextStyle(color: Color(0xFF1877F2), fontSize: 26, fontWeight: FontWeight.bold)),
-        actions: [
-          CircleAvatar(
-            backgroundColor: Colors.grey.shade200,
-            child: IconButton(icon: const Icon(Icons.search, color: Colors.black), onPressed: () => setState(() => _tab = 2)),
-          ),
-          const SizedBox(width: 8),
-          CircleAvatar(
-            backgroundColor: Colors.grey.shade200,
-            child: IconButton(icon: const Icon(Icons.chat_bubble, color: Colors.black), onPressed: () => setState(() => _tab = 1)),
-          ),
-          const SizedBox(width: 12),
-        ],
-      ),
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          const HomeFeedScreen(),
-          _buildFriendsList(uid),
-          _buildSearchUsers(uid),
-          _buildMenuPage(),
-        ],
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _tab,
-        onTap: (i) => setState(() => _tab = i),
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: const Color(0xFF1877F2),
-        unselectedItemColor: Colors.grey[600],
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'کور'),
-          BottomNavigationBarItem(icon: Icon(Icons.people), label: 'ملګري'),
-          BottomNavigationBarItem(icon: Icon(Icons.search), label: 'لټون'),
-          BottomNavigationBarItem(icon: Icon(Icons.menu), label: 'مېنو'),
-        ],
+    return Directionality(
+      textDirection: AppLanguage.textDirection,
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: _card,
+          elevation: 1,
+          title: const Text('ONE WORLD', style: TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+          actions: [
+            IconButton(icon: const Icon(Icons.language, color: _gold), onPressed: _pickLanguage),
+            IconButton(icon: const Icon(Icons.search, color: _gold), onPressed: () { _snd(); setState(() => _tab = 2); }),
+            IconButton(icon: const Icon(Icons.chat_bubble, color: _gold), onPressed: () { _snd(); setState(() => _tab = 1); }),
+          ],
+        ),
+        body: IndexedStack(
+          index: _tab,
+          children: [
+            const HomeFeedScreen(),
+            _buildFriendsList(uid),
+            _buildSearchUsers(uid),
+            _buildMenuPage(),
+          ],
+        ),
+        bottomNavigationBar: BottomNavigationBar(
+          currentIndex: _tab,
+          backgroundColor: _card,
+          onTap: (i) { _snd(); setState(() => _tab = i); },
+          type: BottomNavigationBarType.fixed,
+          selectedItemColor: _gold,
+          unselectedItemColor: Colors.grey,
+          items: [
+            BottomNavigationBarItem(icon: const Icon(Icons.home), label: AppLanguage.t('home')),
+            BottomNavigationBarItem(icon: const Icon(Icons.people), label: AppLanguage.t('friends')),
+            BottomNavigationBarItem(icon: const Icon(Icons.search), label: AppLanguage.t('search')),
+            BottomNavigationBarItem(icon: const Icon(Icons.menu), label: AppLanguage.t('menu')),
+          ],
+        ),
       ),
     );
   }
@@ -124,22 +191,31 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance.collection('users').snapshots(),
       builder: (ctx, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: _gold));
         final users = snap.data!.docs.where((d) => d.id != uid).toList();
-        if (users.isEmpty) return const Center(child: Text('تر اوسه کوم بل کاروونکی نشته'));
         return ListView.builder(
           padding: const EdgeInsets.all(10),
           itemCount: users.length,
           itemBuilder: (ctx, i) {
             final data = users[i].data() as Map<String, dynamic>;
             final name = data['name'] ?? 'User';
+            final online = data['isOnline'] == true;
             return Card(
+              color: _card,
               child: ListTile(
-                leading: CircleAvatar(backgroundColor: const Color(0xFF1877F2), child: Text(name[0].toUpperCase(), style: const TextStyle(color: Colors.white))),
-                title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text(data['contact'] ?? ''),
-                trailing: const Icon(Icons.chat, color: Color(0xFF00A884)),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(chatId: _chatRoomId(uid, users[i].id), receiverName: name, receiverId: users[i].id))),
+                leading: Stack(
+                  children: [
+                    CircleAvatar(backgroundColor: _gold, child: Text(name[0].toUpperCase(), style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold))),
+                    if (online) const Positioned(right: 0, bottom: 0, child: CircleAvatar(radius: 5, backgroundColor: Colors.green)),
+                  ],
+                ),
+                title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                subtitle: Text(online ? 'Online' : (data['contact'] ?? ''), style: TextStyle(color: online ? Colors.green : Colors.white54)),
+                trailing: const Icon(Icons.chat, color: _gold),
+                onTap: () {
+                  _snd();
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(chatId: _chatRoomId(uid, users[i].id), receiverName: name, receiverId: users[i].id)));
+                },
               ),
             );
           },
@@ -155,15 +231,23 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           padding: const EdgeInsets.all(12),
           child: TextField(
             controller: _searchCtrl,
+            style: const TextStyle(color: Colors.white),
             onChanged: (v) => setState(() => _query = v.toLowerCase()),
-            decoration: InputDecoration(hintText: 'د ملګري نوم یا ایمیل ولیکئ...', prefixIcon: const Icon(Icons.search), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none)),
+            decoration: InputDecoration(
+              hintText: 'Search...',
+              hintStyle: const TextStyle(color: Colors.white54),
+              prefixIcon: const Icon(Icons.search, color: _gold),
+              filled: true,
+              fillColor: _card,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+            ),
           ),
         ),
         Expanded(
           child: StreamBuilder<QuerySnapshot>(
             stream: FirebaseFirestore.instance.collection('users').snapshots(),
             builder: (ctx, snap) {
-              if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+              if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: _gold));
               final list = snap.data!.docs.where((d) {
                 if (d.id == uid) return false;
                 final m = d.data() as Map<String, dynamic>;
@@ -175,10 +259,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   final m = list[i].data() as Map<String, dynamic>;
                   final name = m['name'] ?? 'User';
                   return ListTile(
-                    leading: CircleAvatar(child: Text(name[0].toUpperCase())),
-                    title: Text(name),
-                    subtitle: Text(m['contact'] ?? ''),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(chatId: _chatRoomId(uid, list[i].id), receiverName: name, receiverId: list[i].id))),
+                    leading: CircleAvatar(backgroundColor: _gold, child: Text(name[0].toUpperCase(), style: const TextStyle(color: Colors.black))),
+                    title: Text(name, style: const TextStyle(color: Colors.white)),
+                    subtitle: Text(m['contact'] ?? '', style: const TextStyle(color: Colors.white54)),
+                    onTap: () {
+                      _snd();
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(chatId: _chatRoomId(uid, list[i].id), receiverName: name, receiverId: list[i].id)));
+                    },
                   );
                 },
               );
@@ -194,18 +281,31 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         Card(
+          color: _card,
           child: ListTile(
-            leading: const CircleAvatar(radius: 26, backgroundColor: Color(0xFF1877F2), child: Icon(Icons.person, color: Colors.white, size: 30)),
-            title: Text(widget.currentUser.displayName ?? 'One World User', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-            subtitle: Text(widget.currentUser.email ?? widget.currentUser.phoneNumber ?? ''),
+            leading: const CircleAvatar(radius: 26, backgroundColor: _gold, child: Icon(Icons.person, color: Colors.black, size: 30)),
+            title: Text(widget.currentUser.displayName ?? 'One World User', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+            subtitle: Text(widget.currentUser.email ?? widget.currentUser.phoneNumber ?? '', style: const TextStyle(color: Colors.white54)),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Card(
+          color: _card,
+          child: ListTile(
+            leading: const Icon(Icons.language, color: _gold),
+            title: const Text('Languages (ژبې)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            onTap: _pickLanguage,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          color: _card,
           child: ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text('له حساب څخه وتل (Log Out)', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+            title: const Text('Log Out (وتل)', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
             onTap: () async {
+              _snd();
+              await _setOnline(false);
               ZegoUIKitPrebuiltCallInvitationService().uninit();
               await FirebaseAuth.instance.signOut();
             },
@@ -215,3 +315,5 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     );
   }
 }
+
+
