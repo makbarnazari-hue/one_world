@@ -1,5 +1,3 @@
-import 'package:zego_uikit/zego_uikit.dart';
-
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -12,7 +10,9 @@ import 'package:record/record.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:zego_uikit/zego_uikit.dart';
 import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
+import 'package:zego_uikit_signaling_plugin/zego_uikit_signaling_plugin.dart';
 
 const int zegoAppID = 788923954;
 const String zegoAppSign =
@@ -24,7 +24,12 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   ZegoUIKitPrebuiltCallInvitationService().setNavigatorKey(navigatorKey);
-  runApp(const OneWorldApp());
+  ZegoUIKit().initLog().then((value) {
+    ZegoUIKitPrebuiltCallInvitationService().useSystemCallingUI(
+      [ZegoUIKitSignalingPlugin()],
+    );
+    runApp(const OneWorldApp());
+  });
 }
 
 class OneWorldApp extends StatelessWidget {
@@ -224,6 +229,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       await [
         Permission.camera,
         Permission.microphone,
+        Permission.systemAlertWindow,
       ].request();
     }
 
@@ -233,8 +239,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         .get();
 
     String name = widget.currentUser.displayName ?? 'User';
-    if (doc.exists && doc.data() != null) {
-      name = doc.data()!['name'] ?? name;
+    if (doc.exists &&
+        doc.data() != null &&
+        (doc.data()!['name'] ?? '').toString().isNotEmpty) {
+      name = doc.data()!['name'];
     } else {
       await FirebaseFirestore.instance
           .collection('users')
@@ -245,7 +253,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         'nameLower': name.toLowerCase(),
         'email': widget.currentUser.email ?? '',
         'friends': [],
-      });
+      }, SetOptions(merge: true));
     }
 
     if (mounted) {
@@ -257,7 +265,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       appSign: zegoAppSign,
       userID: widget.currentUser.uid,
       userName: name,
-      plugins: [],
+      plugins: [ZegoUIKitSignalingPlugin()],
     );
   }
 
@@ -271,7 +279,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('One World', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('One World',
+            style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
         actions: [
@@ -296,9 +305,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         selectedIndex: _selectedIndex,
         onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.people), label: 'ملګري (Friends)'),
-          NavigationDestination(icon: Icon(Icons.search), label: 'لټون (Search)'),
-          NavigationDestination(icon: Icon(Icons.person_add), label: 'غوښتنې (Requests)'),
+          NavigationDestination(
+              icon: Icon(Icons.people), label: 'ملګري (Friends)'),
+          NavigationDestination(
+              icon: Icon(Icons.search), label: 'لټون (Search)'),
+          NavigationDestination(
+              icon: Icon(Icons.person_add), label: 'غوښتنې (Requests)'),
         ],
       ),
     );
@@ -308,12 +320,16 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
 class FriendsListTab extends StatelessWidget {
   final String currentUid;
   final String myName;
-  const FriendsListTab({super.key, required this.currentUid, required this.myName});
+  const FriendsListTab(
+      {super.key, required this.currentUid, required this.myName});
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance.collection('users').doc(currentUid).snapshots(),
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUid)
+          .snapshots(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
@@ -337,7 +353,10 @@ class FriendsListTab extends StatelessWidget {
           itemBuilder: (context, index) {
             final friendUid = friends[index].toString();
             return FutureBuilder<DocumentSnapshot>(
-              future: FirebaseFirestore.instance.collection('users').doc(friendUid).get(),
+              future: FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(friendUid)
+                  .get(),
               builder: (context, userSnap) {
                 if (!userSnap.hasData) return const SizedBox.shrink();
                 final uData = userSnap.data!.data() as Map<String, dynamic>?;
@@ -352,7 +371,8 @@ class FriendsListTab extends StatelessWidget {
                       child: Text(friendName[0].toUpperCase(),
                           style: const TextStyle(color: Colors.white)),
                     ),
-                    title: Text(friendName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    title: Text(friendName,
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text(friendEmail),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () {
@@ -379,7 +399,6 @@ class FriendsListTab extends StatelessWidget {
     );
   }
 }
-
 class SearchUsersTab extends StatefulWidget {
   final String currentUid;
   final String myName;
@@ -498,6 +517,7 @@ class _SearchUsersTabState extends State<SearchUsersTab> {
     );
   }
 }
+
 class FriendRequestsTab extends StatelessWidget {
   final String currentUid;
   const FriendRequestsTab({super.key, required this.currentUid});
@@ -683,7 +703,6 @@ class FriendProfileScreen extends StatelessWidget {
     );
   }
 }
-
 class ChatScreen extends StatefulWidget {
   final String chatRoomId;
   final String currentUid;
@@ -709,6 +728,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final AudioRecorder _audioRecorder = AudioRecorder();
   final AudioPlayer _audioPlayer = AudioPlayer();
   bool _isRecording = false;
+  String? _pendingAudioPath;
   String? _playingMsgId;
 
   Future<void> _sendTextMessage() async {
@@ -768,29 +788,68 @@ class _ChatScreenState extends State<ChatScreen> {
           const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 32000),
           path: path,
         );
-        setState(() => _isRecording = true);
+        setState(() {
+          _isRecording = true;
+          _pendingAudioPath = null;
+        });
       }
     } else {
       final path = await _audioRecorder.stop();
-      setState(() => _isRecording = false);
-      if (path != null) {
-        final file = File(path);
-        final bytes = await file.readAsBytes();
-        final base64Audio = base64Encode(bytes);
-
-        await FirebaseFirestore.instance
-            .collection('chats')
-            .doc(widget.chatRoomId)
-            .collection('messages')
-            .add({
-          'senderId': widget.currentUid,
-          'type': 'audio',
-          'content': base64Audio,
-          'timestamp': FieldValue.serverTimestamp(),
-        });
-      }
+      setState(() {
+        _isRecording = false;
+        _pendingAudioPath = path;
+      });
     }
   }
+
+  Future<void> _sendPendingAudio() async {
+    if (_pendingAudioPath == null) return;
+    final path = _pendingAudioPath!;
+    setState(() => _pendingAudioPath = null);
+
+    final file = File(path);
+    if (await file.exists()) {
+      final bytes = await file.readAsBytes();
+      final base64Audio = base64Encode(bytes);
+      await FirebaseFirestore.instance
+          .collection('chats')
+          .doc(widget.chatRoomId)
+          .collection('messages')
+          .add({
+        'senderId': widget.currentUid,
+        'type': 'audio',
+        'content': base64Audio,
+        'timestamp': FieldValue.serverTimestamp(),
+      });
+    }
+  }
+
+  Future<void> _deletePendingAudio() async {
+    if (_pendingAudioPath != null) {
+      final file = File(_pendingAudioPath!);
+      if (await file.exists()) await file.delete();
+    }
+    await _audioPlayer.stop();
+    setState(() {
+      _pendingAudioPath = null;
+      _playingMsgId = null;
+    });
+  }
+
+  Future<void> _playPendingAudio() async {
+    if (_pendingAudioPath == null) return;
+    if (_playingMsgId == 'pending') {
+      await _audioPlayer.stop();
+      setState(() => _playingMsgId = null);
+      return;
+    }
+    await _audioPlayer.play(DeviceFileSource(_pendingAudioPath!));
+    setState(() => _playingMsgId = 'pending');
+    _audioPlayer.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playingMsgId = null);
+    });
+  }
+
   Future<void> _playAudio(String msgId, String base64Audio) async {
     if (_playingMsgId == msgId) {
       await _audioPlayer.stop();
@@ -812,6 +871,38 @@ class _ChatScreenState extends State<ChatScreen> {
     _audioPlayer.onPlayerComplete.listen((_) {
       if (mounted) setState(() => _playingMsgId = null);
     });
+  }
+
+  void _confirmUnsend(String docId) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('پیغام پاکول (Unsend)'),
+        content: const Text('آیا غواړئ دا پیغام له دواړو لورو پاک کړئ؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('نه'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await FirebaseFirestore.instance
+                  .collection('chats')
+                  .doc(widget.chatRoomId)
+                  .collection('messages')
+                  .doc(docId)
+                  .delete();
+            },
+            child: const Text('هو، پاک یې کړه'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -909,14 +1000,17 @@ class _ChatScreenState extends State<ChatScreen> {
 
                     return Align(
                       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: isMe ? Colors.indigo : Colors.white,
-                          borderRadius: BorderRadius.circular(14),
+                      child: GestureDetector(
+                        onLongPress: isMe ? () => _confirmUnsend(doc.id) : null,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: isMe ? Colors.indigo : Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: messageWidget,
                         ),
-                        child: messageWidget,
                       ),
                     );
                   },
@@ -924,44 +1018,82 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            color: Colors.white,
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.image, color: Colors.indigo),
-                  onPressed: _sendImageMessage,
-                ),
-                GestureDetector(
-                  onTap: _toggleRecording,
-                  child: CircleAvatar(
-                    backgroundColor: _isRecording ? Colors.red : Colors.grey.shade200,
-                    child: Icon(
-                      _isRecording ? Icons.stop : Icons.mic,
-                      color: _isRecording ? Colors.white : Colors.indigo,
+          if (_pendingAudioPath != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              color: Colors.indigo.shade50,
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.delete, color: Colors.red, size: 28),
+                    tooltip: 'پاکول',
+                    onPressed: _deletePendingAudio,
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      _playingMsgId == 'pending' ? Icons.stop_circle : Icons.play_circle_fill,
+                      color: Colors.indigo,
+                      size: 32,
+                    ),
+                    onPressed: _playPendingAudio,
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'غږیز پیغام چمتو دی (واورئ، پاک یا ولېږئ)',
+                      style: TextStyle(fontWeight: FontWeight.w500),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _msgController,
-                    decoration: InputDecoration(
-                      hintText: _isRecording ? 'غږ ثبتېږي... د لېږلو لپاره کلیک وکړئ' : 'پیغام ولیکئ...',
-                      border: InputBorder.none,
+                  CircleAvatar(
+                    backgroundColor: Colors.green,
+                    child: IconButton(
+                      icon: const Icon(Icons.send, color: Colors.white),
+                      onPressed: _sendPendingAudio,
                     ),
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.send, color: Colors.indigo),
-                  onPressed: _sendTextMessage,
-                ),
-              ],
+                ],
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              color: Colors.white,
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.image, color: Colors.indigo),
+                    onPressed: _sendImageMessage,
+                  ),
+                  GestureDetector(
+                    onTap: _toggleRecording,
+                    child: CircleAvatar(
+                      backgroundColor: _isRecording ? Colors.red : Colors.grey.shade200,
+                      child: Icon(
+                        _isRecording ? Icons.stop : Icons.mic,
+                        color: _isRecording ? Colors.white : Colors.indigo,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _msgController,
+                      decoration: InputDecoration(
+                        hintText: _isRecording ? 'غږ ثبتېږي... د بندولو لپاره کلیک وکړئ' : 'پیغام ولیکئ...',
+                        border: InputBorder.none,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.send, color: Colors.indigo),
+                    onPressed: _sendTextMessage,
+                  ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 }
+
+
