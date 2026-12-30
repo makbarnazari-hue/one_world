@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'app_language.dart';
 
 class CallScreen extends StatefulWidget {
   final String roomId;
@@ -30,10 +31,10 @@ class _CallScreenState extends State<CallScreen> {
   bool _isCameraOff = false;
   int _selectedFilterIndex = 0;
 
-  final List<Map<String, dynamic>> _filters = [
-    {'name': 'نورمال', 'matrix': null},
+  List<Map<String, dynamic>> get _filters => [
+    {'name': AppLanguage.t('f_normal'), 'matrix': null},
     {
-      'name': 'تور او سپین',
+      'name': AppLanguage.t('f_bw'),
       'matrix': <double>[
         0.21, 0.72, 0.07, 0, 0,
         0.21, 0.72, 0.07, 0, 0,
@@ -42,7 +43,7 @@ class _CallScreenState extends State<CallScreen> {
       ]
     },
     {
-      'name': 'روښانه',
+      'name': AppLanguage.t('f_bright'),
       'matrix': <double>[
         1.2, 0, 0, 0, 20,
         0, 1.2, 0, 0, 20,
@@ -161,7 +162,16 @@ class _CallScreenState extends State<CallScreen> {
           Positioned.fill(
             child: widget.isVideo
                 ? _applyFilter(RTCVideoView(_remoteRenderer, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover))
-                : Center(child: Text(widget.receiverName, style: const TextStyle(color: Colors.white, fontSize: 24))),
+                : Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(widget.receiverName, style: const TextStyle(color: Colors.white, fontSize: 24)),
+                        const SizedBox(height: 8),
+                        Text(AppLanguage.t('voice_call'), style: const TextStyle(color: Colors.white70, fontSize: 16)),
+                      ],
+                    ),
+                  ),
           ),
           if (widget.isVideo)
             Positioned(
