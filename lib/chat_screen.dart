@@ -217,14 +217,16 @@ class _ChatScreenState extends State<ChatScreen> {
                                   Text(_clk(d['timestamp'] as Timestamp?), style: const TextStyle(fontSize: 11, color: Colors.black45)),
                                   if (isMe) ...[const SizedBox(width: 4), Icon(Icons.done_all, size: 16, color: seen ? const Color(0xFF00C853) : Colors.grey)],
                                 ]),
-                              ]),
+                                                            ]),
                             ),
                           ),
                         );
                       },
                     );
                   },
-                             if (blk)
+                ),
+              ),
+              if (blk)
                 Container(
                   padding: const EdgeInsets.all(12),
                   color: Colors.red.shade100,
