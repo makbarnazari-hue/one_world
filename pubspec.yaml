@@ -1,4 +1,4 @@
-name: one_world
+عname: one_world
 description: One World Global Social and Business Network
 publish_to: 'none'
 version: 1.0.0+1
@@ -23,11 +23,11 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: "file_0000000013c49211b1c0bbf05ae5916e.png"
+  image_path: "file_0000000013c47230a186bbf05ae5916e.png"
   adaptive_icon_background: "#ffffff"
-  adaptive_icon_foreground: "file_0000000013c49211b1c0bbf05ae5916e.png"
+  adaptive_icon_foreground: "file_0000000013c47230a186bbf05ae5916e.png"
 
 flutter:
   uses-material-design: true
   assets:
-    - file_0000000013c49211b1c0bbf05ae5916e.png
+    - file_0000000013c47230a186bbf05ae5916e.png
