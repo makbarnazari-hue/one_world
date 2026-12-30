@@ -44,7 +44,6 @@ class _OneWorldAppState extends State<OneWorldApp> {
             );
           }
           final user = snapshot.data;
-          // یوازې هغه وخت اصلي صفحې ته اجازه ورکوي چې اصلي ایمیل تایید شوی وي یا په سم نمبر داخل شوی وي
           if (user != null && (user.emailVerified || user.phoneNumber != null)) {
             return MainNavigationScreen(
               onLogout: () async {
@@ -56,7 +55,6 @@ class _OneWorldAppState extends State<OneWorldApp> {
           }
           return LoginScreen(
             onLoginSuccess: _refresh,
-            onLanguageChanged: _refresh,
           );
         },
       ),
@@ -95,7 +93,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 ? const Icon(Icons.check_circle, color: Color(0xFF00B4DB))
                 : null,
             onTap: () {
-              setState(() => AppLanguage.currentLang = e.key);
+              setState(() => AppLanguage.changeLang(e.key));
               widget.onLanguageChanged();
               Navigator.pop(ctx);
             },
@@ -123,7 +121,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             children: [
               AquaGlobeIcon(size: 32),
               SizedBox(width: 10),
-              Text('One World', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF005C97))),
+              Text(
+                'One World',
+                style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF005C97)),
+              ),
             ],
           ),
           actions: [
@@ -131,21 +132,43 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               icon: const Icon(Icons.language, color: Color(0xFF0083B0)),
               onPressed: _showLanguageSheet,
             ),
-            IconButton(icon: const Icon(Icons.search, color: Color(0xFF005C97)), onPressed: () {}),
-            IconButton(icon: const Icon(Icons.notifications_none, color: Color(0xFF005C97)), onPressed: () {}),
+            IconButton(
+              icon: const Icon(Icons.search, color: Color(0xFF005C97)),
+              onPressed: () {},
+            ),
+            IconButton(
+              icon: const Icon(Icons.notifications_none, color: Color(0xFF005C97)),
+              onPressed: () {},
+            ),
           ],
         ),
         body: pages[_selectedIndex],
         bottomNavigationBar: NavigationBar(
           backgroundColor: Colors.white,
-          indicatorColor: const Color(0xFFE0F7FA),
+          indicatorColor: const Color(0xFFEDF7FA),
           selectedIndex: _selectedIndex,
           onDestinationSelected: (index) => setState(() => _selectedIndex = index),
           destinations: [
-            NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home, color: Color(0xFF0083B0)), label: AppLanguage.t('home')),
-            NavigationDestination(icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups, color: Color(0xFF0083B0)), label: AppLanguage.t('groups')),
-            NavigationDestination(icon: const Icon(Icons.storefront_outlined), selectedIcon: const Icon(Icons.storefront, color: Color(0xFF0083B0)), label: AppLanguage.t('business')),
-            NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person, color: Color(0xFF0083B0)), label: AppLanguage.t('profile')),
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home),
+              label: AppLanguage.t('home'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.groups_outlined),
+              selectedIcon: const Icon(Icons.groups),
+              label: AppLanguage.t('groups'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.storefront_outlined),
+              selectedIcon: const Icon(Icons.storefront),
+              label: AppLanguage.t('business'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person),
+              label: AppLanguage.t('profile'),
+            ),
           ],
         ),
       ),
