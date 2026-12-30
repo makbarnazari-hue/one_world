@@ -26,7 +26,7 @@ jobs:
       - name: Create Android Project
         run: flutter create --platforms=android --org com.example .
 
-      - name: Configure Firebase for Android
+      - name: Configure Firebase and Permissions
         run: |
           cp google-services.json android/app/google-services.json
           python3 -c '
@@ -36,16 +36,22 @@ jobs:
               if f.exists():
                   t = f.read_text()
                   if "com.google.gms.google-services" not in t:
-                      t = t.replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\") version \"4.4.2\" apply false", 1) if p.endswith(".kts") else t.replace("plugins {", "plugins {\n    id \"com.google.gms.google-services\" version \"4.4.2\" apply false", 1)
+                      t = t.replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\") version \"4.4.2\" apply false")
                       f.write_text(t)
           for p in ["android/app/build.gradle.kts", "android/app/build.gradle"]:
               f = pathlib.Path(p)
               if f.exists():
                   t = f.read_text()
                   if "com.google.gms.google-services" not in t:
-                      t = t.replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\")", 1) if p.endswith(".kts") else t.replace("plugins {", "plugins {\n    id \"com.google.gms.google-services\"", 1)
+                      t = t.replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\")")
                   t = t.replace("minSdk = flutter.minSdkVersion", "minSdk = 23").replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
                   f.write_text(t)
+          m_path = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          if m_path.exists():
+              m_txt = m_path.read_text()
+              perms = "<uses-permission android:name=\"android.permission.CAMERA\"/>\n    <uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>\n    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\"/>\n    <application"
+              if "android.permission.CAMERA" not in m_txt:
+                  m_path.write_text(m_txt.replace("<application", perms))
           '
 
       - name: Install Dependencies
