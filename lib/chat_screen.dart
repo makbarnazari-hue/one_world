@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'call_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   final String chatId;
@@ -48,10 +49,15 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _startCall({required bool isVideo}) {
-    // په بل ګام کې به دلته د WebRTC کال پاڼه ونښلوو
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(isVideo ? 'ویډیو کال پیلېږي...' : 'غږیز کال پیلېږي...'),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CallScreen(
+          roomId: widget.chatId,
+          isCaller: true,
+          isVideo: isVideo,
+          receiverName: widget.receiverName,
+        ),
       ),
     );
   }
