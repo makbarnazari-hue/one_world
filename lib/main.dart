@@ -55,6 +55,7 @@ class _OneWorldAppState extends State<OneWorldApp> {
           }
           return LoginScreen(
             onLoginSuccess: _refresh,
+            onLanguageChanged: _refresh,
           );
         },
       ),
