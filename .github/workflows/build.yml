@@ -45,7 +45,7 @@ jobs:
                   if "com.google.gms.google-services" not in t:
                       t = t.replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\")")
                   t = t.replace("minSdk = flutter.minSdkVersion", "minSdk = 23").replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
-                  t = t.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 35").replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 35")
+                  t = t.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 36").replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 36")
                   f.write_text(t)
           m_path = pathlib.Path("android/app/src/main/AndroidManifest.xml")
           if m_path.exists():
@@ -59,8 +59,8 @@ jobs:
         run: |
           flutter pub get
           find ~/.pub-cache -name "build.gradle" -path "*zego*" -exec sed -i 's/jcenter()/mavenCentral()/g' {} + || true
-          find ~/.pub-cache -name "build.gradle" -path "*zego*" -exec sed -i 's/compileSdkVersion 31/compileSdkVersion 35/g' {} + || true
-          find ~/.pub-cache -name "build.gradle" -path "*zego*" -exec sed -i 's/compileSdk 31/compileSdk 35/g' {} + || true
+          find ~/.pub-cache -name "build.gradle" -path "*zego*" -exec sed -i 's/compileSdkVersion 31/compileSdkVersion 36/g' {} + || true
+          find ~/.pub-cache -name "build.gradle" -path "*zego*" -exec sed -i 's/compileSdk 31/compileSdk 36/g' {} + || true
 
       - name: Build Android APK
         run: flutter build apk --release
