@@ -1,64 +1,104 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'aqua_globe_icon.dart';
 import 'app_language.dart';
 
 class LoginScreen extends StatefulWidget {
   final VoidCallback onLoginSuccess;
   final VoidCallback onLanguageChanged;
-  const LoginScreen({super.key, required this.onLoginSuccess, required this.onLanguageChanged});
+  const LoginScreen({
+    super.key,
+    required this.onLoginSuccess,
+    required this.onLanguageChanged,
+  });
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  bool _isLogin = true, _usePhone = false, _obscure = true, _loading = false;
-  final _name = TextEditingController(), _contact = TextEditingController(), _pass = TextEditingController();
+  bool _isLogin = true;
+  bool _usePhone = false;
+  bool _obscure = true;
+  bool _loading = false;
+
+  final _name = TextEditingController();
+  final _contact = TextEditingController();
+  final _pass = TextEditingController();
+
+  static const _bg = Color(0xFF0D0D0D);
+  static const _card = Color(0xFF1A1710);
+  static const _gold = Color(0xFFD4AF37);
+  static const _goldL = Color(0xFFF3D066);
+
+  void _snd() {
+    SystemSound.play(SystemSoundType.click);
+    HapticFeedback.lightImpact();
+  }
 
   void _msg(String t, {bool ok = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t), backgroundColor: ok ? Colors.green : Colors.redAccent));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(t),
+        backgroundColor: ok ? Colors.green : Colors.redAccent,
+      ),
+    );
   }
 
-  Future<void> _saveUser(User u, String c, String n) async {
-    final doc = FirebaseFirestore.instance.collection('users').doc(u.uid);
-    if (!(await doc.get()).exists) {
-      await doc.set({'uid': u.uid, 'name': n.isNotEmpty ? n : 'User', 'contact': c, 'createdAt': FieldValue.serverTimestamp()});
+  Future<void> _save(User u, String c, String n) async {
+    final d = FirebaseFirestore.instance.collection('users').doc(u.uid);
+    if (!(await d.get()).exists) {
+      await d.set({
+        'uid': u.uid,
+        'name': n.isNotEmpty ? n : 'One World User',
+        'contact': c,
+        'isOnline': true,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
     }
   }
 
-  Future<bool> _isDup(String c) async {
-    final q = await FirebaseFirestore.instance.collection('users').where('contact', isEqualTo: c).get();
-    return q.docs.isNotEmpty;
-  }
-
   Future<void> _submit() async {
-    final c = _contact.text.trim(), p = _pass.text.trim(), n = _name.text.trim();
-    if (!_isLogin && n.length < 3) return _msg('بشپړ نوم ولیکئ');
-    if (c.isEmpty) return _msg(_usePhone ? 'شمېره ولیکئ' : 'ایمیل ولیکئ');
+    _snd();
+    final c = _contact.text.trim();
+    final p = _pass.text.trim();
+    final n = _name.text.trim();
+
+    if (!_isLogin && n.length < 3) return _msg('Full Name is required');
+    if (c.isEmpty) return _msg(_usePhone ? 'Enter Phone Number' : 'Enter Original Email');
 
     if (_usePhone) {
       String ph = c.replaceAll(RegExp(r'\s+|-'), '');
       if (RegExp(r'^07\d{8}$').hasMatch(ph)) ph = '+93${ph.substring(1)}';
-      if (!RegExp(r'^\+\d{10,15}$').hasMatch(ph)) return _msg('شمېره سمه نه ده (0700123456)');
+      if (!RegExp(r'^\+\d{10,15}$').hasMatch(ph)) return _msg('Invalid Phone (0700123456)');
       setState(() => _loading = true);
       await FirebaseAuth.instance.verifyPhoneNumber(
         phoneNumber: ph,
-        verificationCompleted: (cred) async {
-          final uc = await FirebaseAuth.instance.signInWithCredential(cred);
-          if (uc.user != null) await _saveUser(uc.user!, ph, n);
+        verificationCompleted: (cr) async {
+          final uc = await FirebaseAuth.instance.signInWithCredential(cr);
+          if (uc.user != null) await _save(uc.user!, ph, n);
           if (mounted) widget.onLoginSuccess();
         },
-        verificationFailed: (e) { if (mounted) setState(() => _loading = false); _msg('تېروتنه: ${e.message}'); },
-        codeSent: (vid, _) { if (mounted) setState(() => _loading = false); _otpBox(vid, ph, n); },
-        codeAutoRetrievalTimeout: (_) { if (mounted) setState(() => _loading = false); },
+        verificationFailed: (e) {
+          if (mounted) setState(() => _loading = false);
+          _msg('${e.message}');
+        },
+        codeSent: (vid, _) {
+          if (mounted) setState(() => _loading = false);
+          _otp(vid, ph, n);
+        },
+        codeAutoRetrievalTimeout: (_) {
+          if (mounted) setState(() => _loading = false);
+        },
       );
       return;
     }
 
-    if (!RegExp(r'^[\w\-\.]+@([\w\-]+\.)+[\w\-]{2,4}$').hasMatch(c)) return _msg('اصلي ایمیل ولیکئ');
-    if (p.length < 6) return _msg('پاسورډ باید ۶+ توري وي');
+    if (!RegExp(r'^[\w\-\.]+@([\w\-]+\.)+[\w\-]{2,4}$').hasMatch(c)) {
+      return _msg('Enter valid original email');
+    }
+    if (p.length < 6) return _msg('Password must be 6+ chars');
     setState(() => _loading = true);
     try {
       if (_isLogin) {
@@ -68,114 +108,253 @@ class _LoginScreenState extends State<LoginScreen> {
         if (cur != null && !cur.emailVerified) {
           await cur.sendEmailVerification();
           await FirebaseAuth.instance.signOut();
-          return _msg('ایمیل تایید کړئ! خپل ایمیل وګورئ.');
+          return _msg('Verify your original email first!');
         }
-        if (cur != null && cur.emailVerified) { await _saveUser(cur, c, cur.displayName ?? ''); widget.onLoginSuccess(); }
+        if (cur != null) {
+          await _save(cur, c, cur.displayName ?? '');
+          widget.onLoginSuccess();
+        }
       } else {
-        if (await _isDup(c)) { setState(() => _loading = false); return _msg('دا ایمیل مخکې ثبت شوی دی!'); }
+        final q = await FirebaseFirestore.instance.collection('users').where('contact', isEqualTo: c).get();
+        if (q.docs.isNotEmpty) {
+          setState(() => _loading = false);
+          return _msg('Account already exists!');
+        }
         final u = await FirebaseAuth.instance.createUserWithEmailAndPassword(email: c, password: p);
         await u.user?.updateDisplayName(n);
-        if (u.user != null) await _saveUser(u.user!, c, n);
+        if (u.user != null) await _save(u.user!, c, n);
         await u.user?.sendEmailVerification();
         await FirebaseAuth.instance.signOut();
-        _msg('حساب جوړ شو! ایمیل تایید کړئ او بیا ننوځئ.', ok: true);
+        _msg('Account created! Verify email link then login.', ok: true);
         setState(() => _isLogin = true);
       }
     } on FirebaseAuthException catch (e) {
-      _msg(e.code == 'email-already-in-use' ? 'دا حساب مخکې جوړ شوی دی' : (e.message ?? 'تېروتنه'));
+      _msg(e.message ?? 'Auth failed');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  void _otpBox(String vid, String ph, String name) {
+  void _otp(String vid, String ph, String name) {
     final otp = TextEditingController();
     showDialog(
       context: context,
-      barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('SMS کوډ'),
-        content: TextField(controller: otp, keyboardType: TextInputType.number, maxLength: 6),
+        backgroundColor: _card,
+        title: const Text('SMS Code', style: TextStyle(color: _gold)),
+        content: TextField(
+          controller: otp,
+          style: const TextStyle(color: Colors.white),
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('لغوه')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel', style: TextStyle(color: Colors.grey))),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: _gold, foregroundColor: Colors.black),
             onPressed: () async {
               try {
-                final cred = PhoneAuthProvider.credential(verificationId: vid, smsCode: otp.text.trim());
-                final uc = await FirebaseAuth.instance.signInWithCredential(cred);
-                if (uc.user != null) await _saveUser(uc.user!, ph, name);
-                if (mounted) { Navigator.pop(ctx); widget.onLoginSuccess(); }
-              } catch (_) { _msg('کوډ غلط دی!'); }
+                final uc = await FirebaseAuth.instance.signInWithCredential(
+                  PhoneAuthProvider.credential(verificationId: vid, smsCode: otp.text.trim()),
+                );
+                if (uc.user != null) await _save(uc.user!, ph, name);
+                if (mounted) {
+                  Navigator.pop(ctx);
+                  widget.onLoginSuccess();
+                }
+              } catch (_) {
+                _msg('Wrong code!');
+              }
             },
-            child: const Text('تایید'),
+            child: const Text('Verify'),
           ),
         ],
       ),
     );
   }
-
   @override
   Widget build(BuildContext context) {
     final lang = (AppLanguage.languageNames[AppLanguage.currentLang] ?? 'Pashto').split(' ').first;
     return Directionality(
       textDirection: AppLanguage.textDirection,
       child: Scaffold(
-        backgroundColor: const Color(0xFFE0F7FA),
+        backgroundColor: _bg,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Align(
-                        alignment: AlignmentDirectional.topEnd,
-                        child: ActionChip(
-                          label: Text(lang),
-                          onPressed: () => showModalBottomSheet(
-                            context: context,
-                            builder: (ctx) => ListView(
-                              shrinkWrap: true,
-                              children: AppLanguage.languageNames.entries.map((e) => ListTile(
-                                title: Text(e.value),
-                                onTap: () { setState(() => AppLanguage.currentLang = e.key); widget.onLanguageChanged(); Navigator.pop(ctx); },
-                              )).toList(),
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.topEnd,
+                    child: ActionChip(
+                      backgroundColor: _card,
+                      side: const BorderSide(color: _gold),
+                      label: Text(lang, style: const TextStyle(color: _gold)),
+                      onPressed: () {
+                        _snd();
+                        showModalBottomSheet(
+                          context: context,
+                          backgroundColor: _card,
+                          builder: (ctx) => ListView(
+                            shrinkWrap: true,
+                            children: AppLanguage.languageNames.entries
+                                .map(
+                                  (e) => ListTile(
+                                    title: Text(e.value, style: const TextStyle(color: Colors.white)),
+                                    onTap: () {
+                                      _snd();
+                                      setState(() => AppLanguage.currentLang = e.key);
+                                      AppLanguage.langNotifier.value = e.key;
+                                      widget.onLanguageChanged();
+                                      Navigator.pop(ctx);
+                                    },
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [BoxShadow(color: _gold.withOpacity(0.35), blurRadius: 30)],
+                      gradient: const LinearGradient(colors: [_goldL, _gold]),
+                    ),
+                    child: const Icon(Icons.public, size: 70, color: _bg),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'ONE WORLD',
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, letterSpacing: 2, color: _gold),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: _card,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _gold.withOpacity(0.4)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () { _snd(); setState(() => _usePhone = false); },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(color: !_usePhone ? _gold : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+                              alignment: Alignment.center,
+                              child: Text('Email', style: TextStyle(color: !_usePhone ? Colors.black : _gold, fontWeight: FontWeight.bold)),
                             ),
                           ),
                         ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () { _snd(); setState(() => _usePhone = true); },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(color: _usePhone ? _gold : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+                              alignment: Alignment.center,
+                              child: Text('Phone', style: TextStyle(color: _usePhone ? Colors.black : _gold, fontWeight: FontWeight.bold)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (!_isLogin || _usePhone) ...[
+                    TextField(
+                      controller: _name,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: 'Full Name',
+                        hintStyle: const TextStyle(color: Colors.white54),
+                        filled: true,
+                        fillColor: const Color(0xFF1E1E1E),
+                        prefixIcon: const Icon(Icons.person_outline, color: _gold),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                       ),
-                      const AquaGlobeIcon(size: 60),
-                      const Text('One World', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF005C97))),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(child: ElevatedButton(onPressed: () => setState(() => _usePhone = false), style: ElevatedButton.styleFrom(backgroundColor: !_usePhone ? const Color(0xFF0083B0) : Colors.grey[200], foregroundColor: !_usePhone ? Colors.white : Colors.black), child: Text(AppLanguage.t('email')))),
-                          const SizedBox(width: 8),
-                          Expanded(child: ElevatedButton(onPressed: () => setState(() => _usePhone = true), style: ElevatedButton.styleFrom(backgroundColor: _usePhone ? const Color(0xFF0083B0) : Colors.grey[200], foregroundColor: _usePhone ? Colors.white : Colors.black), child: Text(AppLanguage.t('phone')))),
-                        ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextField(
+                    controller: _contact,
+                    style: const TextStyle(color: Colors.white),
+                    keyboardType: _usePhone ? TextInputType.phone : TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      hintText: _usePhone ? '0700123456' : 'example@gmail.com',
+                      hintStyle: const TextStyle(color: Colors.white54),
+                      filled: true,
+                      fillColor: const Color(0xFF1E1E1E),
+                      prefixIcon: Icon(_usePhone ? Icons.phone : Icons.email_outlined, color: _gold),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (!_usePhone) ...[
+                    TextField(
+                      controller: _pass,
+                      obscureText: _obscure,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: '••••••••',
+                        hintStyle: const TextStyle(color: Colors.white54),
+                        filled: true,
+                        fillColor: const Color(0xFF1E1E1E),
+                        prefixIcon: const Icon(Icons.lock_outline, color: _gold),
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, color: Colors.white70),
+                          onPressed: () { _snd(); setState(() => _obscure = !_obscure); },
+                        ),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                       ),
-                      const SizedBox(height: 12),
-                      if (!_isLogin || _usePhone) TextField(controller: _name, decoration: InputDecoration(labelText: AppLanguage.t('full_name'))),
-                      TextField(controller: _contact, keyboardType: _usePhone ? TextInputType.phone : TextInputType.emailAddress, decoration: InputDecoration(labelText: _usePhone ? AppLanguage.t('phone') : AppLanguage.t('email'))),
-                      if (!_usePhone) TextField(controller: _pass, obscureText: _obscure, decoration: InputDecoration(labelText: AppLanguage.t('password'), suffixIcon: IconButton(icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _obscure = !_obscure)))),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton(
-                          onPressed: _loading ? null : _submit,
-                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0083B0), foregroundColor: Colors.white),
-                          child: _loading ? const CircularProgressIndicator(color: Colors.white) : Text(_usePhone ? 'ننوتل / حساب جوړول' : (_isLogin ? AppLanguage.t('login_btn') : AppLanguage.t('signup_btn'))),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  Container(
+                    width: double.infinity,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: const LinearGradient(colors: [_goldL, _gold]),
+                    ),
+                    child: ElevatedButton(
+                      onPressed: _loading ? null : _submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        foregroundColor: Colors.black,
+                      ),
+                      child: _loading
+                          ? const CircularProgressIndicator(color: Colors.black)
+                          : Text(_usePhone ? 'CONTINUE' : (_isLogin ? 'LOGIN' : 'CREATE ACCOUNT'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('Verify original email to access', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                  const SizedBox(height: 16),
+                  if (!_usePhone)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: OutlinedButton(
+                        onPressed: () { _snd(); setState(() => _isLogin = !_isLogin); },
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: _gold),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text(
+                          _isLogin ? 'Create New Account' : 'Already have an account? Login',
+                          style: const TextStyle(color: _gold, fontWeight: FontWeight.bold),
                         ),
                       ),
-                      if (!_usePhone) TextButton(onPressed: () => setState(() => _isLogin = !_isLogin), child: Text(_isLogin ? AppLanguage.t('no_account') : AppLanguage.t('have_account'))),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
             ),
           ),
