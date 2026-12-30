@@ -67,6 +67,8 @@ jobs:
         run: |
           flutter pub get
           find ~/.pub-cache -name "build.gradle" -exec sed -i 's/jcenter()/mavenCentral()/g' {} + || true
+          find ~/.pub-cache -name "build.gradle" -exec sed -i 's/flutter.compileSdkVersion/37/g' {} + || true
+          find ~/.pub-cache -name "build.gradle.kts" -exec sed -i 's/flutter.compileSdkVersion/37/g' {} + || true
           find ~/.pub-cache -name "build.gradle" -exec sed -i -E 's/compileSdk(Version)?[[:space:]]*=*[[:space:]]*(2[0-9]|3[0-6])/compileSdkVersion 37/g' {} + || true
           find ~/.pub-cache -name "build.gradle.kts" -exec sed -i -E 's/compileSdk(Version)?[[:space:]]*=*[[:space:]]*(2[0-9]|3[0-6])/compileSdk = 37/g' {} + || true
 
