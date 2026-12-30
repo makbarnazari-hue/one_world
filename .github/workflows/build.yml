@@ -26,6 +26,10 @@ jobs:
       - name: Create Android & Web Project
         run: flutter create --platforms=android,web --org com.example --project-name one_world .
 
+      - name: Add Compatible Packages
+        run: |
+          flutter pub add firebase_core firebase_auth cloud_firestore image_picker record audioplayers path_provider permission_handler zego_uikit_prebuilt_call zego_uikit_signaling_plugin
+
       - name: Configure Firebase, LintFix and Permissions
         run: |
           cp google-services.json android/app/google-services.json
@@ -54,7 +58,7 @@ jobs:
           m_path = pathlib.Path("android/app/src/main/AndroidManifest.xml")
           if m_path.exists():
               m_txt = m_path.read_text()
-              perms = "<uses-permission android:name=\"android.permission.CAMERA\"/>\n    <uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>\n    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\"/>\n    <uses-permission android:name=\"android.permission.INTERNET\"/>\n    <uses-permission android:name=\"android.permission.BLUETOOTH\"/>\n    "
+              perms = "<uses-permission android:name=\"android.permission.CAMERA\"/>\n    <uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>\n    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\"/>\n    <uses-permission android:name=\"android.permission.INTERNET\"/>\n    <uses-permission android:name=\"android.permission.BLUETOOTH\"/>\n    <uses-permission android:name=\"android.permission.SYSTEM_ALERT_WINDOW\"/>\n    "
               if "android.permission.CAMERA" not in m_txt:
                   m_path.write_text(m_txt.replace("<application", perms + "<application"))
           '
