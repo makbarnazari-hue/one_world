@@ -1,7 +1,8 @@
-import 'dart:async';
+دimport 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:record/record.dart';
@@ -13,7 +14,12 @@ import 'call_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   final String chatId, receiverName, receiverId;
-  const ChatScreen({super.key, required this.chatId, required this.receiverName, required this.receiverId});
+  const ChatScreen({
+    super.key,
+    required this.chatId,
+    required this.receiverName,
+    required this.receiverId,
+  });
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -25,7 +31,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _rec = AudioRecorder();
   final _player = AudioPlayer();
 
-  bool _hasText = false, _isRec = false;
+  bool _hasText = false, _isRec = false, _isPaused = false, _isViewOnce = false;
   int _sec = 0;
   Timer? _timer;
   String? _playingId;
@@ -46,138 +52,247 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  String _fmt(int s) => '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
+  void _snd() {
+    SystemSound.play(SystemSoundType.click);
+    HapticFeedback.lightImpact();
+  }
+
+  String _dur(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+
+  String _clk(Timestamp? ts) {
+    final dt = ts?.toDate() ?? DateTime.now();
+    final h = dt.hour > 12 ? dt.hour - 12 : (dt.hour == 0 ? 12 : dt.hour);
+    return '$h:${dt.minute.toString().padLeft(2, '0')} ${dt.hour >= 12 ? 'PM' : 'AM'}';
+  }
 
   Future<void> _startRec() async {
+    _snd();
     if (!(await Permission.microphone.request()).isGranted) return;
     final dir = await getTemporaryDirectory();
-    final path = '${dir.path}/v_${DateTime.now().millisecondsSinceEpoch}.m4a';
-    await _rec.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
-    setState(() { _isRec = true; _sec = 0; });
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() => _sec++); });
+    await _rec.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: '${dir.path}/v_${DateTime.now().millisecondsSinceEpoch}.m4a');
+    setState(() { _isRec = true; _isPaused = false; _isViewOnce = false; _sec = 0; });
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted && !_isPaused) setState(() => _sec++); });
+  }
+
+  Future<void> _pauseRec() async {
+    _snd();
+    if (_isPaused) { await _rec.resume(); setState(() => _isPaused = false); }
+    else { await _rec.pause(); setState(() => _isPaused = true); }
   }
 
   Future<void> _cancelRec() async {
+    _snd();
     _timer?.cancel();
     final p = await _rec.stop();
     if (p != null && File(p).existsSync()) File(p).deleteSync();
-    setState(() { _isRec = false; _sec = 0; });
+    setState(() { _isRec = false; _isPaused = false; _sec = 0; });
   }
 
   Future<void> _sendVoice() async {
+    _snd();
     _timer?.cancel();
-    final dur = _fmt(_sec);
+    final d = _dur(_sec), once = _isViewOnce;
     final p = await _rec.stop();
-    setState(() { _isRec = false; _sec = 0; });
+    setState(() { _isRec = false; _isPaused = false; _sec = 0; });
     if (p == null || !File(p).existsSync()) return;
     final b64 = base64Encode(await File(p).readAsBytes());
     File(p).deleteSync();
-    final uid = _auth.currentUser?.uid ?? 'guest_user';
-    await _db.collection('chats').doc(widget.chatId).collection('messages').add({'senderId': uid, 'type': 'voice', 'audioData': b64, 'duration': dur, 'timestamp': FieldValue.serverTimestamp()});
-    await _db.collection('chats').doc(widget.chatId).set({'lastMessage': '🎤 غږیز پیغام ($dur)', 'lastUpdated': FieldValue.serverTimestamp(), 'participants': [uid, widget.receiverId]}, SetOptions(merge: true));
+    final uid = _auth.currentUser?.uid ?? 'guest';
+    await _db.collection('chats').doc(widget.chatId).collection('messages').add({
+      'senderId': uid, 'type': 'voice', 'audioData': b64, 'duration': d,
+      'isSeen': false, 'viewOnce': once, 'opened': false, 'deletedFor': [], 'timestamp': FieldValue.serverTimestamp(),
+    });
   }
 
-  Future<void> _playVoice(String id, String b64) async {
+  Future<void> _playVoice(String id, Map<String, dynamic> d, bool isMe) async {
+    _snd();
+    if (d['viewOnce'] == true && d['opened'] == true) return;
     if (_playingId == id) { await _player.stop(); setState(() => _playingId = null); return; }
+    if (!isMe) await _db.collection('chats').doc(widget.chatId).collection('messages').doc(id).update({'opened': true, 'isSeen': true});
     final f = File('${(await getTemporaryDirectory()).path}/p_$id.m4a');
-    await f.writeAsBytes(base64Decode(b64));
+    await f.writeAsBytes(base64Decode(d['audioData'] ?? ''));
     setState(() => _playingId = id);
     await _player.play(DeviceFileSource(f.path));
   }
 
   void _sendText() async {
+    _snd();
     if (_msgCtrl.text.trim().isEmpty) return;
     final txt = _msgCtrl.text.trim();
-    final uid = _auth.currentUser?.uid ?? 'guest_user';
+    final uid = _auth.currentUser?.uid ?? 'guest';
     _msgCtrl.clear();
-    await _db.collection('chats').doc(widget.chatId).collection('messages').add({'senderId': uid, 'type': 'text', 'text': txt, 'timestamp': FieldValue.serverTimestamp()});
-    await _db.collection('chats').doc(widget.chatId).set({'lastMessage': txt, 'lastUpdated': FieldValue.serverTimestamp(), 'participants': [uid, widget.receiverId]}, SetOptions(merge: true));
+    await _db.collection('chats').doc(widget.chatId).collection('messages').add({
+      'senderId': uid, 'type': 'text', 'text': txt, 'isSeen': false, 'deletedFor': [], 'timestamp': FieldValue.serverTimestamp(),
+    });
   }
 
-  void _call(bool vid) => Navigator.push(context, MaterialPageRoute(builder: (_) => CallScreen(roomId: widget.chatId, isCaller: true, isVideo: vid, receiverName: widget.receiverName)));
+  void _menu(DocumentReference ref, bool isMe, String uid) {
+    _snd();
+    showModalBottomSheet(context: context, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      if (isMe) ListTile(leading: const Icon(Icons.undo, color: Colors.orange), title: const Text('Unsend (د دواړو لپاره پاکول)'), onTap: () async { Navigator.pop(ctx); await ref.delete(); }),
+      ListTile(leading: const Icon(Icons.delete, color: Colors.red), title: const Text('Delete for me (زما له خوا پاکول)'), onTap: () async { Navigator.pop(ctx); await ref.update({'deletedFor': FieldValue.arrayUnion([uid])}); }),
+    ])));
+  }
 
+  Future<void> _block(String uid, bool blk) async {
+    _snd();
+    final doc = _db.collection('users').doc(uid);
+    await doc.set({'blocked': blk ? FieldValue.arrayRemove([widget.receiverId]) : FieldValue.arrayUnion([widget.receiverId])}, SetOptions(merge: true));
+  }
   @override
   Widget build(BuildContext context) {
-    final uid = _auth.currentUser?.uid ?? 'guest_user';
+    final uid = _auth.currentUser?.uid ?? 'guest';
     return Directionality(
       textDirection: AppLanguage.textDirection,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFECE5DD),
-        appBar: AppBar(
-          backgroundColor: const Color(0xFF075E54),
-          foregroundColor: Colors.white,
-          title: Text(widget.receiverName),
-          actions: [
-            IconButton(icon: const Icon(Icons.call), onPressed: () => _call(false)),
-            IconButton(icon: const Icon(Icons.videocam), onPressed: () => _call(true)),
-          ],
-        ),
-        body: Column(
-          children: [
-            Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: _db.collection('chats').doc(widget.chatId).collection('messages').orderBy('timestamp', descending: true).snapshots(),
-                builder: (ctx, snap) {
-                  if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-                  final msgs = snap.data!.docs;
-                  return ListView.builder(
-                    reverse: true,
-                    padding: const EdgeInsets.all(12),
-                    itemCount: msgs.length,
-                    itemBuilder: (ctx, i) {
-                      final d = msgs[i].data() as Map<String, dynamic>;
-                      final isMe = d['senderId'] == uid;
-                      return Align(
-                        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(vertical: 4),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(color: isMe ? const Color(0xFFDCF8C6) : Colors.white, borderRadius: BorderRadius.circular(16)),
-                          child: d['type'] == 'voice'
-                              ? Row(mainAxisSize: MainAxisSize.min, children: [
-                                  IconButton(icon: Icon(_playingId == msgs[i].id ? Icons.pause_circle_filled : Icons.play_circle_fill, color: const Color(0xFF075E54), size: 36), onPressed: () => _playVoice(msgs[i].id, d['audioData'] ?? '')),
-                                  const Icon(Icons.graphic_eq, color: Colors.teal, size: 28),
-                                  const SizedBox(width: 8),
-                                  Text(d['duration'] ?? '00:00', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black54)),
-                                ])
-                              : Text(d['text'] ?? '', style: const TextStyle(color: Colors.black87, fontSize: 16)),
-                        ),
-                      );
-                    },
-                  );
+      child: StreamBuilder<DocumentSnapshot>(
+        stream: _db.collection('users').doc(uid).snapshots(),
+        builder: (ctx, mySnap) {
+          final blk = List<String>.from(((mySnap.data?.data() as Map<String, dynamic>?) ?? {})['blocked'] ?? []).contains(widget.receiverId);
+          return Scaffold(
+            backgroundColor: const Color(0xFFECE5DD),
+            appBar: AppBar(
+              backgroundColor: const Color(0xFF075E54),
+              foregroundColor: Colors.white,
+              title: StreamBuilder<DocumentSnapshot>(
+                stream: _db.collection('users').doc(widget.receiverId).snapshots(),
+                builder: (ctx, uSnap) {
+                  final u = (uSnap.data?.data() as Map<String, dynamic>?) ?? {};
+                  final st = u['isOnline'] == true ? 'Online (آنلاین)' : (u['lastSeen'] != null ? 'Last seen ${_clk(u['lastSeen'])}' : 'Offline');
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(widget.receiverName, style: const TextStyle(fontSize: 17)),
+                    Text(st, style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                  ]);
                 },
               ),
+              actions: [
+                IconButton(icon: const Icon(Icons.call), onPressed: () { _snd(); Navigator.push(context, MaterialPageRoute(builder: (_) => CallScreen(roomId: widget.chatId, isCaller: true, isVideo: false, receiverName: widget.receiverName))); }),
+                IconButton(icon: const Icon(Icons.videocam), onPressed: () { _snd(); Navigator.push(context, MaterialPageRoute(builder: (_) => CallScreen(roomId: widget.chatId, isCaller: true, isVideo: true, receiverName: widget.receiverName))); }),
+                PopupMenuButton<String>(onSelected: (_) => _block(uid, blk), itemBuilder: (_) => [PopupMenuItem(value: 'b', child: Text(blk ? 'Unblock (بلاک خلاصول)' : 'Block (بلاک کول)'))]),
+              ],
             ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: _isRec
-                    ? Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28)),
-                        child: Row(children: [
-                          IconButton(icon: const Icon(Icons.delete, color: Colors.red, size: 28), onPressed: _cancelRec),
-                          const Icon(Icons.mic, color: Colors.red, size: 24),
-                          const SizedBox(width: 8),
-                          Text(_fmt(_sec), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.red)),
-                          const Spacer(),
-                          CircleAvatar(backgroundColor: const Color(0xFF00A884), child: IconButton(icon: const Icon(Icons.send, color: Colors.white), onPressed: _sendVoice)),
-                        ]),
-                      )
-                    : Row(children: [
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-                            child: TextField(controller: _msgCtrl, decoration: InputDecoration(hintText: AppLanguage.t('write_msg'), border: InputBorder.none, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12))),
+            body: Column(children: [
+              Expanded(
+                child: StreamBuilder<QuerySnapshot>(
+                  stream: _db.collection('chats').doc(widget.chatId).collection('messages').orderBy('timestamp', descending: true).snapshots(),
+                  builder: (ctx, snap) {
+                    if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+                    final msgs = snap.data!.docs.where((doc) => !List<String>.from((doc.data() as Map<String, dynamic>)['deletedFor'] ?? []).contains(uid)).toList();
+                    return ListView.builder(
+                      reverse: true,
+                      padding: const EdgeInsets.all(10),
+                      itemCount: msgs.length,
+                      itemBuilder: (ctx, i) {
+                        final d = msgs[i].data() as Map<String, dynamic>;
+                        final isMe = d['senderId'] == uid, seen = d['isSeen'] == true;
+                        if (!isMe && !seen) msgs[i].reference.update({'isSeen': true});
+                        final isV = d['type'] == 'voice', once = d['viewOnce'] == true, open = d['opened'] == true;
+                        return Align(
+                          alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                          child: GestureDetector(
+                            onLongPress: () => _menu(msgs[i].reference, isMe, uid),
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(vertical: 4),
+                              padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
+                              decoration: BoxDecoration(color: isMe ? const Color(0xFFDCF8C6) : Colors.white, borderRadius: BorderRadius.circular(14)),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                                if (isV && once)
+                                  InkWell(onTap: () => _playVoice(msgs[i].id, d, isMe), child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    Icon(open ? Icons.block : Icons.looks_one, color: open ? Colors.grey : const Color(0xFF00A884), size: 26),
+                                    const SizedBox(width: 8),
+                                    Text(open ? 'اورېدل شوی غږ' : 'یو ځل اورېدونکی غږ'),
+                                  ]))
+                                else if (isV)
+                                  Row(mainAxisSize: MainAxisSize.min, children: [
+                                    IconButton(padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: Icon(_playingId == msgs[i].id ? Icons.pause_circle_filled : Icons.play_circle_fill, color: const Color(0xFF075E54), size: 36), onPressed: () => _playVoice(msgs[i].id, d, isMe)),
+                                    const SizedBox(width: 6),
+                                    const Icon(Icons.graphic_eq, color: Colors.teal, size: 28),
+                                    const SizedBox(width: 6),
+                                    Text(d['duration'] ?? '0:00', style: const TextStyle(fontSize: 12)),
+                                  ])
+                                else
+                                  Text(d['text'] ?? '', style: const TextStyle(fontSize: 16)),
+                                const SizedBox(height: 3),
+                                Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Text(_clk(d['timestamp'] as Timestamp?), style: const TextStyle(fontSize: 11, color: Colors.black45)),
+                                  if (isMe) ...[const SizedBox(width: 4), Icon(Icons.done_all, size: 16, color: seen ? const Color(0xFF00C853) : Colors.grey)],
+                                ]),
+                              ]),
+                            ),
                           ),
+                        );
+                      },
+                    );
+                  },
+                ),              if (blk)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  color: Colors.red.shade100,
+                  width: double.infinity,
+                  child: const Text(
+                    'You blocked this user',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                  ),
+                )
+              else
+                SafeArea(
+                  child: _isRec
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          color: Colors.white,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(children: [
+                                Text(_dur(_sec), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                                const SizedBox(width: 12),
+                                Expanded(child: Icon(_isPaused ? Icons.more_horiz : Icons.graphic_eq, color: _isPaused ? Colors.grey : Colors.red, size: 28)),
+                                IconButton(
+                                  icon: Icon(Icons.looks_one_outlined, color: _isViewOnce ? const Color(0xFF00A884) : Colors.grey, size: 28),
+                                  onPressed: () { _snd(); setState(() => _isViewOnce = !_isViewOnce); },
+                                ),
+                              ]),
+                              const SizedBox(height: 8),
+                              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                                IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 30), onPressed: _cancelRec),
+                                OutlinedButton.icon(onPressed: _pauseRec, icon: Icon(_isPaused ? Icons.mic : Icons.pause, color: Colors.red), label: Text(_isPaused ? 'Resume' : 'Pause')),
+                                CircleAvatar(radius: 24, backgroundColor: const Color(0xFF00A884), child: IconButton(icon: const Icon(Icons.send, color: Colors.white), onPressed: _sendVoice)),
+                              ]),
+                            ],
+                          ),
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                          child: Row(children: [
+                            Expanded(
+                              child: Container(
+                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+                                child: TextField(
+                                  controller: _msgCtrl,
+                                  decoration: InputDecoration(
+                                    hintText: AppLanguage.t('write_msg'),
+                                    border: InputBorder.none,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            CircleAvatar(
+                              radius: 24,
+                              backgroundColor: const Color(0xFF00A884),
+                              child: IconButton(
+                                icon: Icon(_hasText ? Icons.send : Icons.mic, color: Colors.white),
+                                onPressed: _hasText ? _sendText : _startRec,
+                              ),
+                            ),
+                          ]),
                         ),
-                        const SizedBox(width: 8),
-                        CircleAvatar(radius: 24, backgroundColor: const Color(0xFF00A884), child: IconButton(icon: Icon(_hasText ? Icons.send : Icons.mic, color: Colors.white), onPressed: _hasText ? _sendText : _startRec)),
-                      ]),
-              ),
-            ),
-          ],
-        ),
+                ),
+            ]),
+          );
+        },
       ),
     );
   }
