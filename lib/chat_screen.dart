@@ -281,7 +281,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                           child: Row(children: [
                             Expanded(
-                              child: _isRec
+                                                           child: _isRec
                                   ? Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
@@ -299,27 +299,47 @@ class _ChatScreenState extends State<ChatScreen> {
                                         IconButton(icon: Icon(_showEmoji ? Icons.keyboard : Icons.emoji_emotions_outlined, color: Colors.grey), onPressed: () { _snd(); setState(() => _showEmoji = !_showEmoji); }),
                                         Expanded(child: TextField(controller: _msgCtrl, onTap: () { if (_showEmoji) setState(() => _showEmoji = false); }, decoration: InputDecoration(hintText: AppLanguage.t('write_msg'), border: InputBorder.none))),
                                         IconButton(icon: const Icon(Icons.attach_file, color: Colors.grey), onPressed: () { _snd(); ChatMedia.showAttach(context, widget.chatId, (v) => setState(() => _isUploading = v)); }),
-                                        IconButton(icon: const Icon(Icons.camera_alt, color: Colors.grey), onPressed: () { _snd(); ChatMedia.pickImage(widget.chatId, ImageSource.camera, (v) => setState(() => _isUploading = v)); }),
+                                        IconButton(icon: const Icon(Icons.camera_alt, color: Colors.grey), onPressed: () { _snd(); ChatMedia.pickImage(context, widget.chatId, ImageSource.camera, (v) => setState(() => _isUploading = v)); }),
                                       ]),
                                     ),
                             ),
                             const SizedBox(width: 8),
                             if (_hasText)
                               CircleAvatar(radius: 24, backgroundColor: const Color(0xFF00A884), child: IconButton(icon: const Icon(Icons.send, color: Colors.white), onPressed: _sendText))
+
                             else
-                              GestureDetector(
-                                onLongPressStart: (_) => _startHoldRec(),
-                                onLongPressMoveUpdate: _onMicMove,
-                                onLongPressEnd: _onMicEnd,
-                                child: Transform.translate(
-                                  offset: Offset(_dragDx.clamp(-80, 0), _dragDy.clamp(-70, 0)),
-                                  child: CircleAvatar(radius: _isRec ? 28 : 24, backgroundColor: _isRec ? Colors.red : const Color(0xFF00A884), child: const Icon(Icons.mic, color: Colors.white)),
-                                ),
+                              Stack(
+                                clipBehavior: Clip.none,
+                                alignment: Alignment.bottomCenter,
+                                children: [
+                                  if (_isRec && !_isLocked)
+                                    Positioned(
+                                      bottom: 65 + (-_dragDy).clamp(0, 50),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)]),
+                                        child: Column(
+                                          children: const [
+                                            Icon(Icons.lock_open, color: Color(0xFF00A884), size: 22),
+                                            Icon(Icons.keyboard_arrow_up, color: Colors.grey, size: 18),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  GestureDetector(
+                                    onLongPressStart: (_) => _startHoldRec(),
+                                    onLongPressMoveUpdate: _onMicMove,
+                                    onLongPressEnd: _onMicEnd,
+                                    child: Transform.translate(
+                                      offset: Offset(_dragDx.clamp(-80, 0), _dragDy.clamp(-70, 0)),
+                                      child: CircleAvatar(radius: _isRec ? 28 : 24, backgroundColor: _isRec ? Colors.red : const Color(0xFF00A884), child: const Icon(Icons.mic, color: Colors.white)),
+                                    ),
+                                  ),
+                                ],
                               ),
                           ]),
                         ),
-                      if (_showEmoji)
-                        SizedBox(
+
                           height: 270,
                           child: Column(children: [
                             Container(
