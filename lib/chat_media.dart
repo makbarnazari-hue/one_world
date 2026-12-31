@@ -38,15 +38,15 @@ class ChatMedia {
     }
   }
 
-  static Future<void> pickDoc(String chatId, Function(bool) onLoad) async {
-    final r = await FilePicker.platform.pickFiles();
-    if (r == null || r.files.single.path == null) return;
+    static Future<void> pickDoc(String chatId, Function(bool) onLoad) async {
+    final r = await FilePicker.pickFile();
+    if (r == null || r.path == null) return;
     onLoad(true);
     try {
       final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
-      final name = r.files.single.name;
+      final name = r.name;
       final ref = FirebaseStorage.instance.ref('chats/$chatId/doc_${DateTime.now().millisecondsSinceEpoch}_$name');
-      await ref.putFile(File(r.files.single.path!));
+      await ref.putFile(File(r.path!));
       final url = await ref.getDownloadURL();
       await FirebaseFirestore.instance.collection('chats').doc(chatId).collection('messages').add({
         'senderId': uid, 'type': 'doc', 'fileUrl': url, 'fileName': name,
@@ -56,6 +56,7 @@ class ChatMedia {
       onLoad(false);
     }
   }
+
 
   static void showAttach(BuildContext context, String chatId, Function(bool) onLoad) {
     showModalBottomSheet(
