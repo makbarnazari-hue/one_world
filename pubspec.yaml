@@ -13,7 +13,11 @@ dependencies:
   firebase_core: ^3.8.0
   firebase_auth: ^5.3.3
   cloud_firestore: ^5.5.0
+  firebase_storage: ^12.3.6
   image_picker: ^1.1.2
+  file_picker: ^8.1.4
+  emoji_picker_flutter: ^3.1.0
+  shared_preferences: ^2.3.3
   record: ^6.1.2
   audioplayers: ^6.1.0
   path_provider: ^2.1.4
@@ -33,7 +37,6 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: false
-  
   image_path: "file_00000000f04c92119483ea6c216b4356.png"
 
 flutter:
