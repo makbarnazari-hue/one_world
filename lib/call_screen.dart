@@ -1,8 +1,11 @@
+import 'dart:async';
+import 'dart:math';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:zego_uikit/zego_uikit.dart';
 import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
-import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'main.dart';
 
 class CallScreen extends StatefulWidget {
@@ -26,21 +29,92 @@ class CallScreen extends StatefulWidget {
 }
 
 class _CallScreenState extends State<CallScreen> {
+  final AudioPlayer _tonePlayer = AudioPlayer();
+  Timer? _beepTimer;
+  bool _stopped = false;
+
   @override
   void initState() {
     super.initState();
-    FlutterRingtonePlayer().play(
-      android: AndroidSounds.ringtone,
-      ios: IosSounds.electronic,
-      looping: true,
-      volume: 1.0,
-      asAlarm: false,
+    _startInEarRingback();
+  }
+
+  Future<void> _startInEarRingback() async {
+    await _tonePlayer.setAudioContext(
+      AudioContext(
+        android: AudioContextAndroid(
+          isSpeakerphoneOn: widget.isVideo,
+          stayAwake: true,
+          contentType: AndroidContentType.speech,
+          usageType: AndroidUsageType.voiceCommunicationSignalling,
+          audioFocus: AndroidAudioFocus.gainTransient,
+        ),
+        iOS: AudioContextIOS(
+          category: AVAudioSessionCategory.playAndRecord,
+          options: {if (widget.isVideo) AVAudioSessionOptions.defaultToSpeaker},
+        ),
+      ),
     );
+    final wavBytes = _generateDialToneWav();
+    _playSingleBeep(wavBytes);
+    _beepTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!_stopped) _playSingleBeep(wavBytes);
+    });
+  }
+
+  Future<void> _playSingleBeep(Uint8List bytes) async {
+    try {
+      await _tonePlayer.stop();
+      await _tonePlayer.play(BytesSource(bytes), volume: 0.5);
+    } catch (_) {}
+  }
+
+  Uint8List _generateDialToneWav() {
+    const sampleRate = 8000;
+    const durationSec = 1;
+    const numSamples = sampleRate * durationSec;
+    final dataSize = numSamples * 2;
+    final byteData = ByteData(44 + dataSize);
+
+    void writeStr(int offset, String s) {
+      for (int i = 0; i < s.length; i++) {
+        byteData.setUint8(offset + i, s.codeUnitAt(i));
+      }
+    }
+
+    writeStr(0, 'RIFF');
+    byteData.setUint32(4, 36 + dataSize, Endian.little);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    byteData.setUint32(16, 16, Endian.little);
+    byteData.setUint16(20, 1, Endian.little);
+    byteData.setUint16(22, 1, Endian.little);
+    byteData.setUint32(24, sampleRate, Endian.little);
+    byteData.setUint32(28, sampleRate * 2, Endian.little);
+    byteData.setUint16(32, 2, Endian.little);
+    byteData.setUint16(34, 16, Endian.little);
+    writeStr(36, 'data');
+    byteData.setUint32(40, dataSize, Endian.little);
+
+    for (int i = 0; i < numSamples; i++) {
+      final t = i / sampleRate;
+      final sample = (sin(2 * pi * 425 * t) * 12000).toInt();
+      byteData.setInt16(44 + i * 2, sample, Endian.little);
+    }
+    return byteData.buffer.asUint8List();
+  }
+
+  void _stopRingback() {
+    if (_stopped) return;
+    _stopped = true;
+    _beepTimer?.cancel();
+    _tonePlayer.stop();
   }
 
   @override
   void dispose() {
-    FlutterRingtonePlayer().stop();
+    _stopRingback();
+    _tonePlayer.dispose();
     super.dispose();
   }
 
@@ -66,7 +140,7 @@ class _CallScreenState extends State<CallScreen> {
         final otherJoined = users.any((u) => u.id != uid);
 
         if (otherJoined) {
-          FlutterRingtonePlayer().stop();
+          _stopRingback();
           config.duration.isVisible = true;
         }
 
@@ -91,10 +165,10 @@ class _CallScreenState extends State<CallScreen> {
                     children: [
                       CircleAvatar(
                         radius: 42,
-                        backgroundColor: const Color(0xFFD4AF37),
+                        backgroundColor: const Color(0xFF0077E6),
                         child: Text(
                           widget.receiverName.isNotEmpty ? widget.receiverName[0].toUpperCase() : 'U',
-                          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: Colors.black),
+                          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -108,7 +182,7 @@ class _CallScreenState extends State<CallScreen> {
                         decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(12)),
                         child: const Text(
                           'Calling... (زنګ روان دی)',
-                          style: TextStyle(color: Color(0xFFD4AF37), fontSize: 15),
+                          style: TextStyle(color: Color(0xFF80D8FF), fontSize: 15),
                         ),
                       ),
                     ],
