@@ -37,15 +37,16 @@ class OneWorldApp extends StatelessWidget {
           navigatorKey: navigatorKey,
           debugShowCheckedModeBanner: false,
           title: 'One World',
-          theme: ThemeData.dark().copyWith(
-            scaffoldBackgroundColor: const Color(0xFF0D0D0D),
-            primaryColor: const Color(0xFFD4AF37),
-            colorScheme: const ColorScheme.dark(
-              primary: Color(0xFFD4AF37),
-              secondary: Color(0xFFF3D066),
-              surface: Color(0xFF1A1710),
+                      theme: ThemeData.light().copyWith(
+              scaffoldBackgroundColor: const Color(0xFFF4F9FF),
+              primaryColor: const Color(0xFF0077E6),
+              colorScheme: const ColorScheme.light(
+                primary: Color(0xFF0077E6),
+                secondary: Color(0xFF004E9A),
+                surface: Colors.white,
+              ),
             ),
-          ),
+
           home: StreamBuilder<User?>(
             stream: FirebaseAuth.instance.authStateChanges(),
             builder: (context, snapshot) {
