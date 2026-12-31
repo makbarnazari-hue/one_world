@@ -1,118 +1,84 @@
 import 'package:flutter/material.dart';
-import 'app_language.dart';
+import 'chat_screen.dart';
 
 class BusinessScreen extends StatefulWidget {
   const BusinessScreen({super.key});
-
   @override
   State<BusinessScreen> createState() => _BusinessScreenState();
 }
 
 class _BusinessScreenState extends State<BusinessScreen> {
-  final List<Map<String, dynamic>> _products = [
+  static const _blue = Color(0xFF0077E6);
+  static const _darkBlue = Color(0xFF004E9A);
+
+  final List<Map<String, dynamic>> _ads = [
     {
-      'title_ps': 'د کندهار خالص انار (صادراتي)',
-      'title_en': 'Pure Kandahar Pomegranates (Export)',
-      'price_ps': '۱,۲۰۰ افغانی / کارټن',
-      'price_en': '1,200 AFN / Carton',
-      'seller_ps': 'احمدزي تجارتي شرکت • کندهار، افغانستان',
-      'seller_en': 'Ahmadzai Trading Co. • Kandahar, Afghanistan',
-      'icon': Icons.local_shipping,
+      'title': 'د کندهار خالص انار (صادراتي)',
+      'price': '۱,۲۰۰ افغانی / کارتن',
+      'company': 'احمدزي تجارتي شرکت • کندهار، افغانستان',
+      'icon': Icons.local_shipping_rounded,
+      'color': const Color(0xFF0077E6),
     },
     {
-      'title_ps': 'اصلي افغاني غالۍ (لاسي اوبدل شوې)',
-      'title_en': 'Authentic Afghan Carpet (Handmade)',
-      'price_ps': '۱۸,۵۰۰ افغانی',
-      'price_en': '18,500 AFN',
-      'seller_ps': 'هرات هنري صنایع • هرات، افغانستان',
-      'seller_en': 'Herat Handicrafts • Herat, Afghanistan',
-      'icon': Icons.store,
+      'title': 'اصلي افغاني غالۍ (لاسي اوبدل شوې)',
+      'price': '۱۸,۵۰۰ افغانی',
+      'company': 'هرات هنري صنایع • هرات، افغانستان',
+      'icon': Icons.storefront_rounded,
+      'color': const Color(0xFF00897B),
     },
     {
-      'title_ps': 'سولر پینل او بیټرۍ سیسټم',
-      'title_en': 'Solar Panel & Battery System',
-      'price_ps': '۳۵,۰۰۰ افغانی',
-      'price_en': '35,000 AFN',
-      'seller_ps': 'نور انرژي مرکز • کابل، افغانستان',
-      'seller_en': 'Noor Energy Center • Kabul, Afghanistan',
-      'icon': Icons.solar_power,
+      'title': 'سولر پینل او بیټرۍ سیستم',
+      'price': '۳۵,۰۰۰ افغانی',
+      'company': 'نور انرژي مرکز • کابل، افغانستان',
+      'icon': Icons.solar_power_rounded,
+      'color': const Color(0xFF0288D1),
     },
     {
-      'title_ps': 'زعفران (لومړۍ درجه - ۱۰ ګرامه)',
-      'title_en': 'Saffron (Grade A - 10g)',
-      'price_ps': '۱,۵۰۰ افغانی',
-      'price_en': '1,500 AFN',
-      'seller_ps': 'پښتون زرعتي شرکت • کندهار، افغانستان',
-      'seller_en': 'Pashtun Agro Co. • Kandahar, Afghanistan',
-      'icon': Icons.eco,
+      'title': 'زعفران (لومړۍ درجه - ۱۰ ګرامه)',
+      'price': '۱,۵۰۰ افغانی',
+      'company': 'پښتون زرعتي شرکت • کندهار، افغانستان',
+      'icon': Icons.eco_rounded,
+      'color': const Color(0xFF2E7D32),
     },
   ];
 
-  bool get _isRtl =>
-      AppLanguage.currentLang == 'ps' ||
-      AppLanguage.currentLang == 'fa' ||
-      AppLanguage.currentLang == 'ar' ||
-      AppLanguage.currentLang == 'ur';
-
-  void _showAddProductDialog() {
-    final titleCtrl = TextEditingController();
-    final priceCtrl = TextEditingController();
-    final locCtrl = TextEditingController();
-
+  void _addNewAd() {
+    final tCtrl = TextEditingController();
+    final pCtrl = TextEditingController();
+    final cCtrl = TextEditingController();
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(AppLanguage.t('new_ad')),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('نوی اعلان / New Ad', style: TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: titleCtrl,
-              decoration: InputDecoration(
-                labelText: _isRtl ? 'د توکي یا خدمت نوم' : 'Product or Service Name',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: priceCtrl,
-              decoration: InputDecoration(
-                labelText: _isRtl ? 'بیه (مثلاً: ۵۰۰ افغانی)' : 'Price (e.g. 500 AFN)',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: locCtrl,
-              decoration: InputDecoration(
-                labelText: _isRtl ? 'ښار / موقعیت' : 'City / Location',
-              ),
-            ),
+            TextField(controller: tCtrl, decoration: const InputDecoration(labelText: 'د جنس نوم (Product Title)')),
+            TextField(controller: pCtrl, decoration: const InputDecoration(labelText: 'بیه (Price)')),
+            TextField(controller: cCtrl, decoration: const InputDecoration(labelText: 'شرکت او ځای (Company & City)')),
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(_isRtl ? 'لغوه' : 'Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('لغوه')),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
             onPressed: () {
-              if (titleCtrl.text.trim().isEmpty) return;
-              final title = titleCtrl.text.trim();
-              final price = priceCtrl.text.trim().isEmpty ? '---' : priceCtrl.text.trim();
-              final loc = locCtrl.text.trim().isEmpty ? 'One World' : locCtrl.text.trim();
-              setState(() {
-                _products.insert(0, {
-                  'title_ps': title,
-                  'title_en': title,
-                  'price_ps': price,
-                  'price_en': price,
-                  'seller_ps': '${AppLanguage.t('you_user')} • $loc',
-                  'seller_en': '${AppLanguage.t('you_user')} • $loc',
-                  'icon': Icons.shopping_bag,
+              if (tCtrl.text.trim().isNotEmpty) {
+                setState(() {
+                  _ads.insert(0, {
+                    'title': tCtrl.text.trim(),
+                    'price': pCtrl.text.trim().isEmpty ? 'تماس ونیسئ' : pCtrl.text.trim(),
+                    'company': cCtrl.text.trim().isEmpty ? 'One World Market' : cCtrl.text.trim(),
+                    'icon': Icons.shopping_bag_rounded,
+                    'color': _blue,
+                  });
                 });
-              });
+              }
               Navigator.pop(ctx);
             },
-            child: Text(AppLanguage.t('post_btn')),
+            child: const Text('خپرول'),
           ),
         ],
       ),
@@ -121,67 +87,74 @@ class _BusinessScreenState extends State<BusinessScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              AppLanguage.t('market_title'),
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            ElevatedButton.icon(
-              onPressed: _showAddProductDialog,
-              icon: const Icon(Icons.add_business),
-              label: Text(AppLanguage.t('new_ad')),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF0F4F8),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: _darkBlue,
+        elevation: 0.5,
+        title: const Text('One World Market', style: TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green.shade700,
+                backgroundColor: const Color(0xFF00A884),
                 foregroundColor: Colors.white,
+                shape: const StadiumBorder(),
               ),
+              onPressed: _addNewAd,
+              icon: const Icon(Icons.add_business, size: 18),
+              label: const Text('نوی اعلان', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        ..._products.map((item) {
-          return Card(
-            elevation: 2,
+          ),
+        ],
+      ),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(14),
+        itemCount: _ads.length,
+        itemBuilder: (context, i) {
+          final item = _ads[i];
+          return Container(
             margin: const EdgeInsets.only(bottom: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(14),
-              leading: CircleAvatar(
-                radius: 26,
-                backgroundColor: const Color(0xFFE0F7FA),
-                child: Icon(item['icon'], color: const Color(0xFF0083B0)),
-              ),
-              title: Text(
-                _isRtl ? item['title_ps'] : item['title_en'],
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 4),
-                  Text(
-                    _isRtl ? item['price_ps'] : item['price_en'],
-                    style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.bold),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [BoxShadow(color: _blue.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 3))],
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: (item['color'] as Color).withValues(alpha: 0.12),
+                  child: Icon(item['icon'] as IconData, color: item['color'] as Color, size: 28),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item['title'], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _darkBlue)),
+                      const SizedBox(height: 4),
+                      Text(item['price'], style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF00A884))),
+                      const SizedBox(height: 4),
+                      Text(item['company'], style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _isRtl ? item['seller_ps'] : item['seller_en'],
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.chat_bubble_rounded, color: _blue),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => ChatScreen(chatId: 'market_$i', receiverName: item['title'], receiverId: 'seller_$i')),
                   ),
-                ],
-              ),
-              trailing: IconButton(
-                icon: const Icon(Icons.chat_outlined, color: Color(0xFF0083B0)),
-                onPressed: () {},
-              ),
+                ),
+              ],
             ),
           );
-        }),
-      ],
+        },
+      ),
     );
   }
 }
