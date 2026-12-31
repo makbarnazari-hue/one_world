@@ -17,6 +17,7 @@ class HomeFeedScreen extends StatefulWidget {
 class _HomeFeedScreenState extends State<HomeFeedScreen> {
   int _topTab = 0;
   bool _liked1 = false, _liked2 = false;
+  double _balance = 123.50;
   final _postCtrl = TextEditingController();
   final List<Map<String, String>> _userPosts = [];
   final List<Map<String, dynamic>> _stories = [
@@ -84,13 +85,12 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       ),
     );
   }
-
-    void _openReels() {
-    final reels = [
-      {'user': '@OneWorld_Official', 'desc': 'د نړۍ تر ټولو ښکلي طبیعي منظرې 🌍✨ #OneWorld #Nature', 'likes': '45.2K', 'comments': '1,230', 'color1': const Color(0xFF0077E6), 'color2': const Color(0xFF002171), 'icon': Icons.public},
-      {'user': '@Kandahar_Culture', 'desc': 'د کندهار تاریخي ځایونه او ښکلی کلتور 🇦🇫❤️ #Afghanistan #Kandahar', 'likes': '82.9K', 'comments': '3,410', 'color1': const Color(0xFF00897B), 'color2': const Color(0xFF004D40), 'icon': Icons.landscape},
-      {'user': '@Tech_Future', 'desc': 'د راتلونکي زمانې حیرانوونکې ټکنالوژي 🚀🤖 #Tech #Innovation', 'likes': '31.5K', 'comments': '890', 'color1': const Color(0xFF1565C0), 'color2': const Color(0xFF0D47A1), 'icon': Icons.rocket_launch},
-      {'user': '@World_Sports', 'desc': 'د کرکټ او فوټبال تر ټولو په زړه پورې شیبې 🏆🏏 #Sports #Cricket', 'likes': '95.1K', 'comments': '4,120', 'color1': const Color(0xFFEF6C00), 'color2': const Color(0xFFE65100), 'icon': Icons.sports_cricket},
+  void _openReels() {
+    final List<Map<String, dynamic>> reels = [
+      {'user': '@OneWorld_Official', 'desc': 'د نړۍ تر ټولو ښکلي طبیعي منظرې 🌍✨ #OneWorld #Nature', 'likes': '45.2K', 'comments': '1,230', 'color1': const Color(0xFF0077E6), 'color2': const Color(0xFF002171), 'icon': Icons.public, 'liked': false},
+      {'user': '@Kandahar_Culture', 'desc': 'د کندهار تاریخي ځایونه او ښکلی کلتور 🇦🇫❤️ #Afghanistan #Kandahar', 'likes': '82.9K', 'comments': '3,410', 'color1': const Color(0xFF00897B), 'color2': const Color(0xFF004D40), 'icon': Icons.landscape, 'liked': false},
+      {'user': '@Tech_Future', 'desc': 'د راتلونکي زمانې حیرانوونکې ټکنالوژي 🚀🤖 #Tech #Innovation', 'likes': '31.5K', 'comments': '890', 'color1': const Color(0xFF1565C0), 'color2': const Color(0xFF0D47A1), 'icon': Icons.rocket_launch, 'liked': false},
+      {'user': '@World_Sports', 'desc': 'د کرکټ او فوټبال تر ټولو په زړه پورې شیبې 🏆🏏 #Sports #Cricket', 'likes': '95.1K', 'comments': '4,120', 'color1': const Color(0xFFEF6C00), 'color2': const Color(0xFFE65100), 'icon': Icons.sports_cricket, 'liked': false},
     ];
     showModalBottomSheet(
       context: context,
@@ -208,14 +208,6 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       ),
     );
   }
-
-  void _showWallet() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      
-  double _balance = 123.50;
-
   void _showWallet() {
     showModalBottomSheet(
       context: context,
@@ -338,7 +330,6 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       ),
     );
   }
-
   Widget _topPill(int idx, IconData icon, String label, VoidCallback onTap) {
     final active = _topTab == idx;
     return GestureDetector(
@@ -384,6 +375,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       ),
     );
   }
+
   Widget _postCard({
     required String author,
     required String time,
@@ -507,61 +499,68 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   ],
                 ),
               ),
-              Container(
-                margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(gradient: const LinearGradient(colors: [_blue, _darkBlue]), borderRadius: BorderRadius.circular(16)),
-                child: Row(children: [
-                  const Icon(Icons.account_balance_wallet, color: Colors.white, size: 32),
-                  const SizedBox(width: 10),
-                  const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('One World Wallet', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-                    Text('Send • Receive • Pay', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                  ])),
-                  ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _darkBlue, shape: const StadiumBorder()), onPressed: _showWallet, child: const Text('Open Wallet >', style: TextStyle(fontWeight: FontWeight.bold))),
-                ]),
+              GestureDetector(
+                onTap: () { _snd(); _showWallet(); },
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(gradient: const LinearGradient(colors: [_blue, _darkBlue]), borderRadius: BorderRadius.circular(16)),
+                  child: Row(children: [
+                    const Icon(Icons.account_balance_wallet, color: Colors.white, size: 32),
+                    const SizedBox(width: 10),
+                                        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('One World Wallet', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text('Send • Receive • Pay Globally', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    ])),
+                    Text('$ ${_balance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+
               ),
               Container(
-                color: Colors.white,
                 margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                color: Colors.white,
                 child: Row(children: [
-                  const CircleAvatar(backgroundColor: Color(0xFFE6F2FF), child: Icon(Icons.person, color: _blue)),
+                  GestureDetector(onTap: widget.onOpenProfile, child: const CircleAvatar(backgroundColor: Color(0xFFE6F2FF), child: Icon(Icons.person, color: _blue))),
                   const SizedBox(width: 10),
                   Expanded(
                     child: GestureDetector(
                       onTap: _openCreatePost,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(24)),
-                        child: const Text("What's on your mind?", style: TextStyle(color: Colors.black54)),
+                        child: const Text("What's on your mind? (څه فکر کوئ؟)", style: TextStyle(color: Colors.grey)),
                       ),
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.photo_library, color: Colors.redAccent), onPressed: _openCreatePost),
-                  IconButton(icon: const Icon(Icons.videocam, color: Colors.orange), onPressed: _openCreatePost),
                 ]),
               ),
-              ..._userPosts.map((p) => _postCard(author: p['name']!, time: p['time']!, text: p['text']!, stats: '1 Like • 0 Comments', liked: false, onLike: () {})),
+              ..._userPosts.map((p) => _postCard(
+                author: p['name'] ?? 'You',
+                time: p['time'] ?? 'Just now',
+                text: p['text'] ?? '',
+                stats: '1 Like • 0 Comments',
+                liked: false,
+                onLike: () => _toast('Liked!'),
+              )),
               _postCard(
-                author: 'One World',
+                author: 'One World Official',
                 time: '2h',
-                text: 'Together for a better world 🌍\nیو نړۍ، یو کورنۍ 💙',
                 verified: true,
                 showGlobeBanner: true,
-                stats: '👍❤️ 25K   •   2.1K Comments   •   4.8K Shares',
+                text: 'Welcome to One World! Together for a better world. 🌍💙',
+                stats: '${_liked1 ? '1.2K' : '1.1K'} Likes • 340 Comments',
                 liked: _liked1,
                 onLike: () => setState(() => _liked1 = !_liked1),
               ),
               _postCard(
-                author: 'Sara Nazari',
-                time: '3h',
-                text: 'Good morning everyone ❤️',
-                stats: '👍 142   •   18 Comments',
+                author: 'Ahmad Shah',
+                time: '5h',
+                text: 'Connecting people across Afghanistan and the world! 🇦🇫✨',
+                stats: '${_liked2 ? '846' : '845'} Likes • 92 Comments',
                 liked: _liked2,
                 onLike: () => setState(() => _liked2 = !_liked2),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
             ],
           ),
         ),
