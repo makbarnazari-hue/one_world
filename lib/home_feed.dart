@@ -516,8 +516,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   ]),
                 ),
               ),
-              Container(
-                
+                            Container(
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 color: Colors.white,
@@ -535,9 +534,9 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                     ),
                   ),
                 ]),
-                            ..._userPosts.map((p) => _postCard(
-                author: p['name'] ?? 'You',
-                time: p['time'] ?? 'Just now',
+              ),
+              ..._userPosts.map((p) => _postCard(
+
                 text: p['text'] ?? '',
                 stats: '1 Like • 0 Comments',
                 liked: false,
