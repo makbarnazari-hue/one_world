@@ -111,6 +111,14 @@ class _MainHomeScreenState extends State<MainHomeScreen> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _setOnline(state == AppLifecycleState.resumed);
   }
+  Future<void> _setOnline(bool online) async {
+    await FirebaseFirestore.instance.collection('users').doc(widget.currentUser.uid).set({
+      'isOnline': online,
+      'lastSeen': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  String _chatRoomId(String u1, String u2) => u1.compareTo(u2) < 0 ? '${u1}_$u2' : '${u2}_$u1';
 
     void _pickLanguage() {
     _snd();
