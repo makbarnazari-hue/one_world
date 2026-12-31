@@ -213,35 +213,93 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
+      
+  double _balance = 123.50;
+
+  void _showWallet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(gradient: const LinearGradient(colors: [_blue, _darkBlue]), borderRadius: BorderRadius.circular(20)),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setWState) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(gradient: const LinearGradient(colors: [_blue, _darkBlue]), borderRadius: BorderRadius.circular(20)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('One World Wallet', style: TextStyle(color: Colors.white70, fontSize: 14)),
+                    const SizedBox(height: 6),
+                    Text('\$ ${_balance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  Text('One World Wallet', style: TextStyle(color: Colors.white70, fontSize: 14)),
-                  SizedBox(height: 6),
-                  Text('\$ 123.50', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
+                  _wBtn(Icons.arrow_upward, 'Send', () {
+                    final toCtrl = TextEditingController();
+                    final amtCtrl = TextEditingController();
+                    showDialog(
+                      context: context,
+                      builder: (dCtx) => AlertDialog(
+                        backgroundColor: Colors.white,
+                        title: const Text('Send Money (پیسې لېږل)', style: TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
+                        content: Column(mainAxisSize: MainAxisSize.min, children: [
+                          TextField(controller: toCtrl, decoration: const InputDecoration(labelText: 'د اخیستونکي نوم یا ID')),
+                          TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'مقدار (USD $)')),
+                        ]),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('لغوه')),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
+                            onPressed: () {
+                              final amt = double.tryParse(amtCtrl.text.trim()) ?? 0;
+                              if (amt > 0 && amt <= _balance) {
+                                setState(() => _balance -= amt);
+                                setWState(() {});
+                                _toast('\$${amt.toStringAsFixed(2)} په بریالیتوب سره ولېږل شول!');
+                              } else {
+                                _toast('مقدار ناسم دی یا پیسې کافي نه دي');
+                              }
+                              Navigator.pop(dCtx);
+                            },
+                            child: const Text('لېږل'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  _wBtn(Icons.arrow_downward, 'Receive', () {
+                    Clipboard.setData(const ClipboardData(text: 'OW-WALLET-78692'));
+                    _toast('ستاسو والټ ID (OW-WALLET-78692) کاپي شو!');
+                  }),
+                  _wBtn(Icons.qr_code, 'Pay / QR', () {
+                    showDialog(
+                      context: context,
+                      builder: (dCtx) => AlertDialog(
+                        backgroundColor: Colors.white,
+                        title: const Text('One World QR Pay', textAlign: TextAlign.center, style: TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
+                        content: const Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.qr_code_2, size: 170, color: _darkBlue),
+                          SizedBox(height: 8),
+                          Text('ID: OW-WALLET-78692', style: TextStyle(fontWeight: FontWeight.bold, color: _blue)),
+                        ]),
+                        actions: [TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('بندول'))],
+                      ),
+                    );
+                  }),
                 ],
               ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _wBtn(Icons.arrow_upward, 'Send', () { Navigator.pop(ctx); _toast('د پیسو لېږلو برخه خلاصه شوه'); }),
-                _wBtn(Icons.arrow_downward, 'Receive', () { Navigator.pop(ctx); _toast('ستاسو والټ ID کاپي شو'); }),
-                _wBtn(Icons.qr_code, 'Pay / QR', () { Navigator.pop(ctx); _toast('QR کوډ چمتو دی'); }),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
