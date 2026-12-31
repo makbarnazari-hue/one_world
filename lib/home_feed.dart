@@ -535,8 +535,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                     ),
                   ),
                 ]),
-              ),
-              ..._userPosts.map((p) => _postCard(
+                            ..._userPosts.map((p) => _postCard(
                 author: p['name'] ?? 'You',
                 time: p['time'] ?? 'Just now',
                 text: p['text'] ?? '',
@@ -553,7 +552,8 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 stats: '${_liked1 ? '1.2K' : '1.1K'} Likes • 340 Comments',
                 liked: _liked1,
                 onLike: () => setState(() => _liked1 = !_liked1),
-                            _postCard(
+              ),
+              _postCard(
                 author: 'Ahmad Shah',
                 time: '5h',
                 text: 'Connecting people across Afghanistan and the world! 🇦🇫✨',
