@@ -339,6 +339,8 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                           ]),
                         ),
+                      if (_showEmoji)
+                        SizedBox(
 
                           height: 270,
                           child: Column(children: [
