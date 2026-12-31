@@ -42,3 +42,6 @@ flutter_launcher_icons:
 
 flutter:
   uses-material-design: true
+  assets:
+    - file_0000000013c49211b1c0bbf95ae5916e.png
+    - file_00000000f04c92119483ea6c216b4356.png
