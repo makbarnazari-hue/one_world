@@ -85,22 +85,107 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     );
   }
 
-  void _openReels() {
+    void _openReels() {
+    final reels = [
+      {'user': '@OneWorld_Official', 'desc': 'د نړۍ تر ټولو ښکلي طبیعي منظرې 🌍✨ #OneWorld #Nature', 'likes': '45.2K', 'comments': '1,230', 'color1': const Color(0xFF0077E6), 'color2': const Color(0xFF002171), 'icon': Icons.public},
+      {'user': '@Kandahar_Culture', 'desc': 'د کندهار تاریخي ځایونه او ښکلی کلتور 🇦🇫❤️ #Afghanistan #Kandahar', 'likes': '82.9K', 'comments': '3,410', 'color1': const Color(0xFF00897B), 'color2': const Color(0xFF004D40), 'icon': Icons.landscape},
+      {'user': '@Tech_Future', 'desc': 'د راتلونکي زمانې حیرانوونکې ټکنالوژي 🚀🤖 #Tech #Innovation', 'likes': '31.5K', 'comments': '890', 'color1': const Color(0xFF1565C0), 'color2': const Color(0xFF0D47A1), 'icon': Icons.rocket_launch},
+      {'user': '@World_Sports', 'desc': 'د کرکټ او فوټبال تر ټولو په زړه پورې شیبې 🏆🏏 #Sports #Cricket', 'likes': '95.1K', 'comments': '4,120', 'color1': const Color(0xFFEF6C00), 'color2': const Color(0xFFE65100), 'icon': Icons.sports_cricket},
+    ];
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.black,
-      builder: (ctx) => SizedBox(
-        height: MediaQuery.of(context).size.height * 0.85,
-        child: Stack(
-          children: [
-            const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [AquaGlobeIcon(size: 130), SizedBox(height: 16), Text('One World Reels', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)), Text('Explore short videos from around the world 🌍', style: TextStyle(color: Colors.white70))])),
-            Positioned(top: 16, right: 16, child: IconButton(icon: const Icon(Icons.close, color: Colors.white, size: 30), onPressed: () => Navigator.pop(ctx))),
-          ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setRState) => SizedBox(
+          height: MediaQuery.of(context).size.height,
+          child: Stack(
+            children: [
+              PageView.builder(
+                scrollDirection: Axis.vertical,
+                itemCount: reels.length,
+                itemBuilder: (context, i) {
+                  final r = reels[i];
+                  bool liked = r['liked'] == true;
+                  return Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [r['color1'] as Color, r['color2'] as Color]),
+                    ),
+                    child: Stack(
+                      children: [
+                        Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(r['icon'] as IconData, size: 110, color: Colors.white.withValues(alpha: 0.85)),
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                                decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(20)),
+                                child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.play_arrow, color: Colors.white), SizedBox(width: 4), Text('Trending Reel • Swipe Up ⬆️', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))]),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Positioned(
+                          right: 14,
+                          bottom: 90,
+                          child: Column(
+                            children: [
+                              IconButton(
+                                icon: Icon(liked ? Icons.favorite : Icons.favorite_border, color: liked ? Colors.red : Colors.white, size: 34),
+                                onPressed: () => setRState(() => r['liked'] = !liked),
+                              ),
+                              Text(r['likes'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 16),
+                              IconButton(icon: const Icon(Icons.comment, color: Colors.white, size: 32), onPressed: () => _openCommentDialog(r['user'] as String)),
+                              Text(r['comments'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 16),
+                              IconButton(icon: const Icon(Icons.share, color: Colors.white, size: 32), onPressed: () { Clipboard.setData(ClipboardData(text: r['desc'] as String)); _toast('د ریل لینک کاپي شو!'); }),
+                            ],
+                          ),
+                        ),
+                        Positioned(
+                          left: 16,
+                          right: 80,
+                          bottom: 35,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                const CircleAvatar(radius: 16, backgroundColor: Colors.white, child: Icon(Icons.person, color: _blue, size: 20)),
+                                const SizedBox(width: 8),
+                                Text(r['user'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                              ]),
+                              const SizedBox(height: 8),
+                              Text(r['desc'] as String, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              Positioned(
+                top: 40,
+                left: 16,
+                right: 16,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('One World Reels', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                    IconButton(icon: const Icon(Icons.close, color: Colors.white, size: 30), onPressed: () => Navigator.pop(ctx)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+
   void _openCommentDialog(String author) {
     final cCtrl = TextEditingController();
     showDialog(
