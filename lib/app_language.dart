@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AppLanguage {
   static String currentLang = 'ps';
   static final ValueNotifier<String> langNotifier = ValueNotifier<String>('ps');
 
-  static void changeLang(String code) {
+  static Future<void> loadSavedLang() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('app_lang') ?? 'ps';
+    currentLang = saved;
+    langNotifier.value = saved;
+  }
+
+  static Future<void> changeLang(String code) async {
     currentLang = code;
     langNotifier.value = code;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_lang', code);
   }
 
   static final Map<String, String> languageNames = {
