@@ -29,7 +29,13 @@ class _CallScreenState extends State<CallScreen> {
   @override
   void initState() {
     super.initState();
-    FlutterRingtonePlayer().playRingtone();
+    FlutterRingtonePlayer().play(
+      android: AndroidSounds.ringtone,
+      ios: IosSounds.electronic,
+      looping: true,
+      volume: 1.0,
+      asAlarm: false,
+    );
   }
 
   @override
@@ -49,66 +55,69 @@ class _CallScreenState extends State<CallScreen> {
         ? ZegoUIKitPrebuiltCallConfig.oneOnOneVideoCall()
         : ZegoUIKitPrebuiltCallConfig.oneOnOneVoiceCall();
 
-    config.duration.isVisible = true;
+    config.duration.isVisible = false;
     config.topMenuBar.isVisible = true;
     config.topMenuBar.title = widget.receiverName;
 
-    return Stack(
-      children: [
-        ZegoUIKitPrebuiltCall(
-          appID: zegoAppID,
-          appSign: zegoAppSign,
-          userID: uid,
-          userName: uname,
-          callID: activeRoomId,
-          config: config,
-        ),
-        StreamBuilder<List<ZegoUIKitUser>>(
-          stream: ZegoUIKit().getUserListStream(),
-          builder: (context, snapshot) {
-            final users = snapshot.data ?? [];
-            final otherJoined = users.any((u) => u.id != uid);
-            if (otherJoined) {
-              FlutterRingtonePlayer().stop();
-              return const SizedBox.shrink();
-            }
-            return Positioned(
-              top: 70,
-              left: 0,
-              right: 0,
-              child: Material(
-                color: Colors.transparent,
-                child: Column(
-                  children: [
-                    CircleAvatar(
-                      radius: 42,
-                      backgroundColor: const Color(0xFFD4AF37),
-                      child: Text(
-                        widget.receiverName.isNotEmpty ? widget.receiverName[0].toUpperCase() : 'U',
-                        style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: Colors.black),
+    return StreamBuilder<List<ZegoUIKitUser>>(
+      stream: ZegoUIKit().getUserListStream(),
+      builder: (context, snapshot) {
+        final users = snapshot.data ?? [];
+        final otherJoined = users.any((u) => u.id != uid);
+
+        if (otherJoined) {
+          FlutterRingtonePlayer().stop();
+          config.duration.isVisible = true;
+        }
+
+        return Stack(
+          children: [
+            ZegoUIKitPrebuiltCall(
+              appID: zegoAppID,
+              appSign: zegoAppSign,
+              userID: uid,
+              userName: uname,
+              callID: activeRoomId,
+              config: config,
+            ),
+            if (!otherJoined)
+              Positioned(
+                top: 70,
+                left: 0,
+                right: 0,
+                child: Material(
+                  color: Colors.transparent,
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 42,
+                        backgroundColor: const Color(0xFFD4AF37),
+                        child: Text(
+                          widget.receiverName.isNotEmpty ? widget.receiverName[0].toUpperCase() : 'U',
+                          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: Colors.black),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      widget.receiverName,
-                      style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(12)),
-                      child: const Text(
-                        'Calling... (زنګ روان دی)',
-                        style: TextStyle(color: Color(0xFFD4AF37), fontSize: 15),
+                      const SizedBox(height: 12),
+                      Text(
+                        widget.receiverName,
+                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                        decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(12)),
+                        child: const Text(
+                          'Calling... (زنګ روان دی)',
+                          style: TextStyle(color: Color(0xFFD4AF37), fontSize: 15),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            );
-          },
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
