@@ -19,6 +19,11 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   bool _liked1 = false, _liked2 = false;
   final _postCtrl = TextEditingController();
   final List<Map<String, String>> _userPosts = [];
+  final List<Map<String, dynamic>> _stories = [
+    {'title': 'One World\n24h', 'bg': const Color(0xFF0288D1), 'icon': Icons.public},
+    {'title': 'Ayesha\n2h', 'bg': const Color(0xFF00838F), 'icon': Icons.person},
+    {'title': 'Travel\n5h', 'bg': const Color(0xFF1565C0), 'icon': Icons.flight_takeoff},
+  ];
 
   static const _blue = Color(0xFF0077E6);
   static const _darkBlue = Color(0xFF004E9A);
@@ -26,6 +31,97 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   void _snd() {
     SystemSound.play(SystemSoundType.click);
     HapticFeedback.lightImpact();
+  }
+
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: _darkBlue));
+  }
+
+  void _showNotifications() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Notifications (خبرتیاوې)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _darkBlue)),
+            const SizedBox(height: 12),
+            const ListTile(leading: CircleAvatar(backgroundColor: Color(0xFFE6F2FF), child: Icon(Icons.public, color: _blue)), title: Text('Welcome to One World!'), subtitle: Text('Together for a better world • Just now')),
+            const ListTile(leading: CircleAvatar(backgroundColor: Color(0xFFE6F2FF), child: Icon(Icons.favorite, color: Colors.red)), title: Text('Sara Nazari liked your post'), subtitle: Text('15 minutes ago')),
+            const ListTile(leading: CircleAvatar(backgroundColor: Color(0xFFE6F2FF), child: Icon(Icons.groups, color: Colors.teal)), title: Text('New business ads in Market'), subtitle: Text('1 hour ago')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openCreateStory() {
+    final sCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: const Text('Create Story (نوې کیسه)', style: TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
+        content: TextField(controller: sCtrl, decoration: const InputDecoration(hintText: 'د کیسې لنډ متن ولیکئ...')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('لغوه')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
+            onPressed: () {
+              if (sCtrl.text.trim().isNotEmpty) {
+                setState(() => _stories.insert(0, {'title': '${sCtrl.text.trim()}\nJust now', 'bg': _blue, 'icon': Icons.auto_awesome}));
+                _toast('ستاسو کیسه خپره شوه!');
+              }
+              Navigator.pop(ctx);
+            },
+            child: const Text('خپرول'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openReels() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.black,
+      builder: (ctx) => SizedBox(
+        height: MediaQuery.of(context).size.height * 0.85,
+        child: Stack(
+          children: [
+            const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [AquaGlobeIcon(size: 130), SizedBox(height: 16), Text('One World Reels', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)), Text('Explore short videos from around the world 🌍', style: TextStyle(color: Colors.white70))])),
+            Positioned(top: 16, right: 16, child: IconButton(icon: const Icon(Icons.close, color: Colors.white, size: 30), onPressed: () => Navigator.pop(ctx))),
+          ],
+        ),
+      ),
+    );
+  }
+  void _openCommentDialog(String author) {
+    final cCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: Text('Comment on $author', style: const TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
+        content: TextField(controller: cCtrl, decoration: const InputDecoration(hintText: 'خپل نظر ولیکئ...')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('لغوه')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
+            onPressed: () {
+              if (cCtrl.text.trim().isNotEmpty) _toast('ستاسو نظر ثبت شو: ${cCtrl.text.trim()}');
+              Navigator.pop(ctx);
+            },
+            child: const Text('لېږل'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showWallet() {
@@ -41,10 +137,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [_blue, _darkBlue]),
-                borderRadius: BorderRadius.circular(20),
-              ),
+              decoration: BoxDecoration(gradient: const LinearGradient(colors: [_blue, _darkBlue]), borderRadius: BorderRadius.circular(20)),
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -58,9 +151,9 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _wBtn(Icons.arrow_upward, 'Send'),
-                _wBtn(Icons.arrow_downward, 'Receive'),
-                _wBtn(Icons.qr_code, 'Pay / QR'),
+                _wBtn(Icons.arrow_upward, 'Send', () { Navigator.pop(ctx); _toast('د پیسو لېږلو برخه خلاصه شوه'); }),
+                _wBtn(Icons.arrow_downward, 'Receive', () { Navigator.pop(ctx); _toast('ستاسو والټ ID کاپي شو'); }),
+                _wBtn(Icons.qr_code, 'Pay / QR', () { Navigator.pop(ctx); _toast('QR کوډ چمتو دی'); }),
               ],
             ),
           ],
@@ -69,12 +162,13 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     );
   }
 
-  Widget _wBtn(IconData ic, String lbl) => Column(
-    children: [
+  Widget _wBtn(IconData ic, String lbl, VoidCallback tap) => InkWell(
+    onTap: tap,
+    child: Column(children: [
       CircleAvatar(radius: 24, backgroundColor: const Color(0xFFE6F2FF), child: Icon(ic, color: _blue)),
       const SizedBox(height: 6),
       Text(lbl, style: const TextStyle(color: _darkBlue, fontWeight: FontWeight.w600)),
-    ],
+    ]),
   );
 
   void _openCreatePost() {
@@ -83,11 +177,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         title: const Text('Create Post', style: TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
-        content: TextField(
-          controller: _postCtrl,
-          maxLines: 3,
-          decoration: const InputDecoration(hintText: "What's on your mind?", border: OutlineInputBorder()),
-        ),
+        content: TextField(controller: _postCtrl, maxLines: 3, decoration: const InputDecoration(hintText: "What's on your mind?", border: OutlineInputBorder())),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
@@ -113,52 +203,41 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       child: Container(
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? _blue : const Color(0xFFEBF3FC),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 17, color: active ? Colors.white : _darkBlue),
-            const SizedBox(width: 5),
-            Text(label, style: TextStyle(color: active ? Colors.white : _darkBlue, fontWeight: FontWeight.bold, fontSize: 13)),
-          ],
-        ),
+        decoration: BoxDecoration(color: active ? _blue : const Color(0xFFEBF3FC), borderRadius: BorderRadius.circular(20)),
+        child: Row(children: [
+          Icon(icon, size: 17, color: active ? Colors.white : _darkBlue),
+          const SizedBox(width: 5),
+          Text(label, style: TextStyle(color: active ? Colors.white : _darkBlue, fontWeight: FontWeight.bold, fontSize: 13)),
+        ]),
       ),
     );
   }
 
-  Widget _storyCard({required String title, required Color bg, bool isCreate = false, IconData? icon}) {
-    return Container(
-      width: 102,
-      margin: const EdgeInsets.only(right: 10),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg.withValues(alpha: 0.75), _darkBlue]),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (isCreate)
-            const Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+  Widget _storyCard({required String title, required Color bg, bool isCreate = false, IconData? icon, VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: () { _snd(); if (onTap != null) onTap(); },
+      child: Container(
+        width: 102,
+        margin: const EdgeInsets.only(right: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg.withValues(alpha: 0.75), _darkBlue]),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (isCreate)
+              const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 CircleAvatar(radius: 20, backgroundColor: _blue, child: Icon(Icons.add, color: Colors.white, size: 26)),
                 SizedBox(height: 10),
                 Text('Create\nStory', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-              ],
-            )
-          else ...[
-            if (icon != null) Icon(icon, size: 46, color: Colors.white.withValues(alpha: 0.85)),
-            Positioned(
-              bottom: 8,
-              left: 6,
-              right: 6,
-              child: Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-            ),
+              ])
+            else ...[
+              if (icon != null) Icon(icon, size: 46, color: Colors.white.withValues(alpha: 0.85)),
+              Positioned(bottom: 8, left: 6, right: 6, child: Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12))),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -179,34 +258,20 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              showGlobeBanner
-                  ? const AquaGlobeIcon(size: 42)
-                  : CircleAvatar(radius: 21, backgroundColor: const Color(0xFFE6F2FF), child: Text(author[0], style: const TextStyle(color: _blue, fontWeight: FontWeight.bold))),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(author, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87)),
-                        if (verified) ...[const SizedBox(width: 4), const Icon(Icons.verified, color: _blue, size: 17)],
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        Text('$time • ', style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                        const Icon(Icons.public, size: 13, color: Colors.grey),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.more_horiz, color: Colors.grey),
-            ],
-          ),
+          Row(children: [
+            showGlobeBanner
+                ? const AquaGlobeIcon(size: 42)
+                : CircleAvatar(radius: 21, backgroundColor: const Color(0xFFE6F2FF), child: Text(author[0], style: const TextStyle(color: _blue, fontWeight: FontWeight.bold))),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text(author, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87)),
+                if (verified) ...[const SizedBox(width: 4), const Icon(Icons.verified, color: _blue, size: 17)],
+              ]),
+              Row(children: [Text('$time • ', style: const TextStyle(color: Colors.grey, fontSize: 12)), const Icon(Icons.public, size: 13, color: Colors.grey)]),
+            ])),
+            const Icon(Icons.more_horiz, color: Colors.grey),
+          ]),
           const SizedBox(height: 10),
           Text(text, style: const TextStyle(fontSize: 15, color: Colors.black87, height: 1.35)),
           if (showGlobeBanner) ...[
@@ -214,10 +279,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             Container(
               height: 175,
               width: double.infinity,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                gradient: const RadialGradient(colors: [Color(0xFF4FC3F7), Color(0xFF01579B), Color(0xFF002171)], radius: 1.1),
-              ),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const RadialGradient(colors: [Color(0xFF4FC3F7), Color(0xFF01579B), Color(0xFF002171)], radius: 1.1)),
               child: const Center(child: AquaGlobeIcon(size: 130)),
             ),
           ],
@@ -235,14 +297,21 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   Text('Like', style: TextStyle(color: liked ? _blue : Colors.grey.shade700, fontWeight: FontWeight.w600)),
                 ]),
               ),
-              Row(children: [Icon(Icons.chat_bubble_outline, size: 19, color: Colors.grey.shade700), const SizedBox(width: 5), Text('Comment', style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600))]),
-              Row(children: [Icon(Icons.share_outlined, size: 19, color: Colors.grey.shade700), const SizedBox(width: 5), Text('Share', style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600))]),
+              InkWell(
+                onTap: () { _snd(); _openCommentDialog(author); },
+                child: Row(children: [Icon(Icons.chat_bubble_outline, size: 19, color: Colors.grey.shade700), const SizedBox(width: 5), Text('Comment', style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600))]),
+              ),
+              InkWell(
+                onTap: () { _snd(); Clipboard.setData(ClipboardData(text: text)); _toast('د پوسټ لینک کاپي شو!'); },
+                child: Row(children: [Icon(Icons.share_outlined, size: 19, color: Colors.grey.shade700), const SizedBox(width: 5), Text('Share', style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600))]),
+              ),
             ],
           ),
         ],
       ),
     );
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -254,47 +323,34 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
               Container(
                 color: Colors.white,
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        const AquaGlobeIcon(size: 44),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('One World', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _darkBlue)),
-                              Text('Together for a better world', style: TextStyle(fontSize: 12, color: _blue)),
-                            ],
-                          ),
-                        ),
-                        CircleAvatar(backgroundColor: const Color(0xFFEBF3FC), child: IconButton(icon: const Icon(Icons.search, color: _darkBlue), onPressed: () {})),
-                        const SizedBox(width: 8),
-                        Stack(
-                          children: [
-                            CircleAvatar(backgroundColor: const Color(0xFFEBF3FC), child: IconButton(icon: const Icon(Icons.notifications, color: _darkBlue), onPressed: () {})),
-                            const Positioned(right: 2, top: 2, child: CircleAvatar(radius: 8, backgroundColor: Colors.red, child: Text('3', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)))),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _topPill(0, Icons.home, 'Home', () {}),
-                          _topPill(1, Icons.people, 'Friends', () { if (widget.onOpenMessages != null) widget.onOpenMessages!(); }),
-                          _topPill(2, Icons.groups, 'Groups', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroupsScreen()))),
-                          _topPill(3, Icons.video_library, 'Reels', () {}),
-                          _topPill(4, Icons.sensors, 'Live', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CallScreen(callId: 'one_world_live', receiverName: 'One World Live', isVideo: true)))),
-                          _topPill(5, Icons.grid_view, 'More', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessScreen()))),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                child: Column(children: [
+                  Row(children: [
+                    const AquaGlobeIcon(size: 44),
+                    const SizedBox(width: 10),
+                    const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('One World', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _darkBlue)),
+                      Text('Together for a better world', style: TextStyle(fontSize: 12, color: _blue)),
+                    ])),
+                    CircleAvatar(backgroundColor: const Color(0xFFEBF3FC), child: IconButton(icon: const Icon(Icons.search, color: _darkBlue), onPressed: () { if (widget.onOpenMessages != null) widget.onOpenMessages!(); })),
+                    const SizedBox(width: 8),
+                    Stack(children: [
+                      CircleAvatar(backgroundColor: const Color(0xFFEBF3FC), child: IconButton(icon: const Icon(Icons.notifications, color: _darkBlue), onPressed: _showNotifications)),
+                      const Positioned(right: 2, top: 2, child: CircleAvatar(radius: 8, backgroundColor: Colors.red, child: Text('3', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)))),
+                    ]),
+                  ]),
+                  const SizedBox(height: 10),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      _topPill(0, Icons.home, 'Home', () {}),
+                      _topPill(1, Icons.people, 'Friends', () { if (widget.onOpenMessages != null) widget.onOpenMessages!(); }),
+                      _topPill(2, Icons.groups, 'Groups', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroupsScreen()))),
+                      _topPill(3, Icons.video_library, 'Reels', _openReels),
+                      _topPill(4, Icons.sensors, 'Live', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CallScreen(callId: 'one_world_live', receiverName: 'One World Live', isVideo: true)))),
+                      _topPill(5, Icons.grid_view, 'More', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessScreen()))),
+                    ]),
+                  ),
+                ]),
               ),
               Container(
                 color: Colors.white,
@@ -303,65 +359,45 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [
-                    _storyCard(title: 'Create Story', bg: const Color(0xFF1976D2), isCreate: true),
-                    _storyCard(title: 'One World\n24h', bg: const Color(0xFF0288D1), icon: Icons.public),
-                    _storyCard(title: 'Ayesha\n2h', bg: const Color(0xFF00838F), icon: Icons.person),
-                    _storyCard(title: 'Travel\n5h', bg: const Color(0xFF1565C0), icon: Icons.flight_takeoff),
+                    _storyCard(title: 'Create Story', bg: const Color(0xFF1976D2), isCreate: true, onTap: _openCreateStory),
+                    ..._stories.map((s) => _storyCard(title: s['title'], bg: s['bg'], icon: s['icon'], onTap: () => _toast(s['title'].toString().replaceAll('\n', ' - ')))),
                   ],
                 ),
               ),
               Container(
                 margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [_blue, _darkBlue]),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.account_balance_wallet, color: Colors.white, size: 32),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('One World Wallet', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-                          Text('Send • Receive • Pay', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                        ],
-                      ),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _darkBlue, shape: const StadiumBorder()),
-                      onPressed: _showWallet,
-                      child: const Text('Open Wallet >', style: TextStyle(fontWeight: FontWeight.bold)),
-                    ),
-                  ],
-                ),
+                decoration: BoxDecoration(gradient: const LinearGradient(colors: [_blue, _darkBlue]), borderRadius: BorderRadius.circular(16)),
+                child: Row(children: [
+                  const Icon(Icons.account_balance_wallet, color: Colors.white, size: 32),
+                  const SizedBox(width: 10),
+                  const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('One World Wallet', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                    Text('Send • Receive • Pay', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  ])),
+                  ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _darkBlue, shape: const StadiumBorder()), onPressed: _showWallet, child: const Text('Open Wallet >', style: TextStyle(fontWeight: FontWeight.bold))),
+                ]),
               ),
               Container(
                 color: Colors.white,
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    const CircleAvatar(backgroundColor: Color(0xFFE6F2FF), child: Icon(Icons.person, color: _blue)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: _openCreatePost,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(24)),
-                          child: const Text("What's on your mind?", style: TextStyle(color: Colors.black54)),
-                        ),
+                child: Row(children: [
+                  const CircleAvatar(backgroundColor: Color(0xFFE6F2FF), child: Icon(Icons.person, color: _blue)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: _openCreatePost,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(24)),
+                        child: const Text("What's on your mind?", style: TextStyle(color: Colors.black54)),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.photo_library, color: Colors.redAccent),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.videocam, color: Colors.orange),
-                  ],
-                ),
+                  ),
+                  IconButton(icon: const Icon(Icons.photo_library, color: Colors.redAccent), onPressed: _openCreatePost),
+                  IconButton(icon: const Icon(Icons.videocam, color: Colors.orange), onPressed: _openCreatePost),
+                ]),
               ),
               ..._userPosts.map((p) => _postCard(author: p['name']!, time: p['time']!, text: p['text']!, stats: '1 Like • 0 Comments', liked: false, onLike: () {})),
               _postCard(
