@@ -169,18 +169,13 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                       else { Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatScreen(chatId: 'global_chat', receiverName: 'Global Friends', receiverId: 'global'))); }
                     }),
                     _gridCard(Icons.live_tv_rounded, 'Live', const Color(0xFFE53935), () {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const CallScreen(callId: 'one_world_live', receiverName: 'One World Live', isVideo: true)));
-                    }),
-                    _gridCard(Icons.account_balance_wallet_rounded, 'Wallet', const Color(0xFF00A884), _showWalletSheet),
-                    _gridCard(Icons.call_rounded, 'Calls', const Color(0xFF1E88E5), () {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const CallScreen(callId: 'quick_call', receiverName: 'One World Call', isVideo: false)));
-                    }),
-                    _gridCard(Icons.explore_rounded, 'Discover', const Color(0xFF00897B), () {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessScreen()));
-                    }),
-                    _gridCard(Icons.person_rounded, 'Profile', const Color(0xFF3949AB), () {
-                      if (widget.onOpenProfile != null) { widget.onOpenProfile!(); }
-                      else { Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())); }
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const CallScreen(callId: 'one_world_live', receiverName: 'One World Live', isVideo: true)));}),
+                                        _gridCard(Icons.person_rounded, 'Profile', const Color(0xFF3949AB), () {
+                      if (widget.onOpenProfile != null) {
+                        widget.onOpenProfile!();
+                      } else {
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileScreen(onLogout: () {})));
+                      }
                     }),
                   ],
                 ),
