@@ -511,11 +511,12 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('One World Wallet', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                       Text('Send • Receive • Pay Globally', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                    ])),
-                    Text('$ ${_balance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
-
+                                        ])),
+                    Text('USD ${_balance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                  ]),
+                ),
               ),
-              Container(
+
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 color: Colors.white,
