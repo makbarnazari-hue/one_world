@@ -1,114 +1,87 @@
 import 'package:flutter/material.dart';
-import 'app_language.dart';
+import 'chat_screen.dart';
 
 class GroupsScreen extends StatefulWidget {
   const GroupsScreen({super.key});
-
   @override
   State<GroupsScreen> createState() => _GroupsScreenState();
 }
 
 class _GroupsScreenState extends State<GroupsScreen> {
+  static const _blue = Color(0xFF0077E6);
+  static const _darkBlue = Color(0xFF004E9A);
+
   final List<Map<String, dynamic>> _groups = [
     {
-      'name_ps': 'د افغانستان سوداګر او پانګوال',
-      'name_en': 'Afghan Traders & Investors',
-      'count': '12,450',
-      'desc_ps': 'د کاروباري فرصتونو، وارداتو او صادراتو د معلوماتو شریکولو ګروپ.',
-      'desc_en': 'Group for sharing business opportunities, import, and export info.',
+      'name': 'د افغانستان سوداګر او پانګوال',
+      'members': '12,450 members',
+      'desc': 'د کاروباري فرصتونو، وارداتو او صادراتو د معلوماتو شریکولو ګروپ.',
       'joined': true,
-      'icon': Icons.business_center,
-      'color': Colors.blue,
+      'icon': Icons.business_center_rounded,
+      'color': const Color(0xFF0077E6),
     },
     {
-      'name_ps': 'ټکنالوژي او سافټویر جوړونه',
-      'name_en': 'Technology & Software Dev',
-      'count': '8,320',
-      'desc_ps': 'د موبایل اپلیکېشنونو، ویب سایټونو او نوې ټکنالوژۍ زده کړه.',
-      'desc_en': 'Learning mobile apps, websites, and modern technology.',
+      'name': 'ټکنالوژي او سافټویر جوړونه',
+      'members': '8,320 members',
+      'desc': 'د موبایل اپلیکېشنونو، ویب سایټونو او نوې ټکنالوژۍ زده کړه.',
       'joined': false,
-      'icon': Icons.computer,
-      'color': Colors.teal,
+      'icon': Icons.computer_rounded,
+      'color': const Color(0xFF00897B),
     },
     {
-      'name_ps': 'نړیوال خبرونه او معلومات',
-      'name_en': 'Global News & Information',
-      'count': '25,100',
-      'desc_ps': 'د نړۍ او سیمې تازه اقتصادي، علمي او ټولنیز خبرونه.',
-      'desc_en': 'Latest economic, scientific, and social news from the region and world.',
+      'name': 'نړیوال خبرونه او معلومات',
+      'members': '25,100 members',
+      'desc': 'د نړۍ او سیمې تازه اقتصادي، علمي او ټولنیز خبرونه.',
       'joined': false,
-      'icon': Icons.public,
-      'color': Colors.indigo,
+      'icon': Icons.public_rounded,
+      'color': const Color(0xFF1565C0),
     },
     {
-      'name_ps': 'انلاین زده کړې او بورسونه',
-      'name_en': 'Online Education & Scholarships',
-      'count': '15,800',
-      'desc_ps': 'د بهرنیو تحصیلي بورسونو او وړیا انلاین کورسونو لارښود.',
-      'desc_en': 'Guide to international scholarships and free online courses.',
+      'name': 'انلاین زده کړې او بورسونه',
+      'members': '15,800 members',
+      'desc': 'د بهرنیو تحصیلي بورسونو او وړیا انلاین کورسونو لارښود.',
       'joined': true,
-      'icon': Icons.school,
-      'color': Colors.orange,
+      'icon': Icons.school_rounded,
+      'color': const Color(0xFFEF6C00),
     },
   ];
 
-  bool get _isRtl =>
-      AppLanguage.currentLang == 'ps' ||
-      AppLanguage.currentLang == 'fa' ||
-      AppLanguage.currentLang == 'ar' ||
-      AppLanguage.currentLang == 'ur';
-
-  void _showCreateGroupDialog() {
+  void _createGroup() {
     final nameCtrl = TextEditingController();
     final descCtrl = TextEditingController();
-
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(AppLanguage.t('new_group')),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('نوی ګروپ / New Group', style: TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: InputDecoration(
-                labelText: _isRtl ? 'د ګروپ نوم' : 'Group Name',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: descCtrl,
-              decoration: InputDecoration(
-                labelText: _isRtl ? 'د ګروپ لنډه پېژندنه' : 'Short Description',
-              ),
-            ),
+            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'د ګروپ نوم (Group Name)')),
+            TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'توضیحات (Description)')),
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(_isRtl ? 'لغوه' : 'Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('لغوه')),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
             onPressed: () {
-              if (nameCtrl.text.trim().isEmpty) return;
-              final name = nameCtrl.text.trim();
-              final desc = descCtrl.text.trim().isEmpty ? 'One World Group' : descCtrl.text.trim();
-              setState(() {
-                _groups.insert(0, {
-                  'name_ps': name,
-                  'name_en': name,
-                  'count': '1',
-                  'desc_ps': desc,
-                  'desc_en': desc,
-                  'joined': true,
-                  'icon': Icons.group,
-                  'color': const Color(0xFF0083B0),
+              if (nameCtrl.text.trim().isNotEmpty) {
+                setState(() {
+                  _groups.insert(0, {
+                    'name': nameCtrl.text.trim(),
+                    'members': '1 member',
+                    'desc': descCtrl.text.trim().isEmpty ? 'One World Community Group' : descCtrl.text.trim(),
+                    'joined': true,
+                    'icon': Icons.groups_rounded,
+                    'color': _blue,
+                  });
                 });
-              });
+              }
               Navigator.pop(ctx);
             },
-            child: Text(AppLanguage.t('post_btn')),
+            child: const Text('جوړول'),
           ),
         ],
       ),
@@ -117,88 +90,89 @@ class _GroupsScreenState extends State<GroupsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              AppLanguage.t('popular_groups'),
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            ElevatedButton.icon(
-              onPressed: _showCreateGroupDialog,
-              icon: const Icon(Icons.add),
-              label: Text(AppLanguage.t('new_group')),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF0F4F8),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: _darkBlue,
+        elevation: 0.5,
+        title: const Text('Popular Groups', style: TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0083B0),
+                backgroundColor: _blue,
                 foregroundColor: Colors.white,
+                shape: const StadiumBorder(),
               ),
+              onPressed: _createGroup,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('نوی ګروپ', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        ..._groups.map((group) {
-          int index = _groups.indexOf(group);
-          return Card(
-            elevation: 2,
+          ),
+        ],
+      ),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(14),
+        itemCount: _groups.length,
+        itemBuilder: (context, i) {
+          final g = _groups[i];
+          final joined = g['joined'] as bool;
+          return Container(
             margin: const EdgeInsets.only(bottom: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        backgroundColor: group['color'],
-                        child: Icon(group['icon'], color: Colors.white),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [BoxShadow(color: _blue.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 3))],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: (g['color'] as Color).withValues(alpha: 0.12),
+                      child: Icon(g['icon'] as IconData, color: g['color'] as Color, size: 26),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(g['name'], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _darkBlue)),
+                          const SizedBox(height: 2),
+                          Text(g['members'], style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _isRtl ? group['name_ps'] : group['name_en'],
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                            ),
-                            Text(
-                              '${group['count']} ${AppLanguage.t('members')}',
-                              style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                            ),
-                          ],
-                        ),
+                    ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: joined ? const Color(0xFFE6F2FF) : _blue,
+                        foregroundColor: joined ? _darkBlue : Colors.white,
+                        elevation: 0,
+                        shape: const StadiumBorder(),
                       ),
-                      ElevatedButton(
-                        onPressed: () {
-                          setState(() {
-                            _groups[index]['joined'] = !_groups[index]['joined'];
-                          });
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: group['joined'] ? Colors.grey[200] : const Color(0xFF0083B0),
-                          foregroundColor: group['joined'] ? Colors.black87 : Colors.white,
-                        ),
-                        child: Text(
-                          group['joined'] ? AppLanguage.t('joined') : AppLanguage.t('join'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    _isRtl ? group['desc_ps'] : group['desc_en'],
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ],
-              ),
+                      onPressed: () {
+                        if (joined) {
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(chatId: 'group_$i', receiverName: g['name'], receiverId: 'group_$i')));
+                        } else {
+                          setState(() => g['joined'] = true);
+                        }
+                      },
+                      child: Text(joined ? 'Open' : 'Join', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(g['desc'], style: const TextStyle(fontSize: 13, color: Colors.black87)),
+              ],
             ),
           );
-        }),
-      ],
+        },
+      ),
     );
   }
 }
