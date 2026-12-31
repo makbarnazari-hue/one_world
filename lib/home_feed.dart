@@ -1,168 +1,219 @@
 import 'package:flutter/material.dart';
-import 'app_language.dart';
+import 'package:flutter/services.dart';
+import 'aqua_globe_icon.dart';
 import 'chat_screen.dart';
+import 'call_screen.dart';
+import 'business_screen.dart';
+import 'profile_screen.dart';
 
 class HomeFeedScreen extends StatefulWidget {
-  const HomeFeedScreen({super.key});
+  final VoidCallback? onOpenMessages;
+  final VoidCallback? onOpenGroups;
+  final VoidCallback? onOpenProfile;
+  const HomeFeedScreen({super.key, this.onOpenMessages, this.onOpenGroups, this.onOpenProfile});
   @override
   State<HomeFeedScreen> createState() => _HomeFeedScreenState();
 }
 
 class _HomeFeedScreenState extends State<HomeFeedScreen> {
-  final List<Map<String, String>> _stories = [
-    {'id': 'user_me', 'name_ps': 'ستاسو سټوري', 'name_en': 'Your Story', 'isMe': 'true'},
-    {'id': 'user_ahmed', 'name_ps': 'احمد ولي', 'name_en': 'Ahmed Wali', 'isMe': 'false'},
-    {'id': 'user_sara', 'name_ps': 'سارا کریمي', 'name_en': 'Sara Karimi', 'isMe': 'false'},
-    {'id': 'user_omer', 'name_ps': 'عمر خان', 'name_en': 'Omer Khan', 'isMe': 'false'},
-    {'id': 'user_zala', 'name_ps': 'ځلا ساپۍ', 'name_en': 'Zala Safi', 'isMe': 'false'},
-  ];
+  static const _primaryBlue = Color(0xFF0077E6);
+  static const _darkBlue = Color(0xFF004E9A);
 
-  final List<Map<String, dynamic>> _posts = [
-    {
-      'id': 'user_ahmed',
-      'name_ps': 'احمد ولي',
-      'name_en': 'Ahmed Wali',
-      'time_ps': '۱۰ دقیقې مخکې',
-      'time_en': '10 mins ago',
-      'text_ps': 'ملګرو! د One World نوي نړیوال شبکې ته ښه راغلاست. دلته به موږ خپلې تجربې او کاروبارونه شریکوو.',
-      'text_en': 'Hello friends! Welcome to the new One World global network.',
-      'likes': 24,
-      'isLiked': false,
-    },
-    {
-      'id': 'user_sara',
-      'name_ps': 'سارا کریمي',
-      'name_en': 'Sara Karimi',
-      'time_ps': '۲ ساعته مخکې',
-      'time_en': '2 hours ago',
-      'text_ps': 'نن مو د خپل نوي آنلاین کاروبار لومړۍ جوپه چمتو کړه. ستاسو ملاتړ ته اړتیا لرو!',
-      'text_en': 'Today we prepared the first batch of our new online business.',
-      'likes': 50,
-      'isLiked': true,
-    },
-  ];
-
-  final _postCtrl = TextEditingController();
-  bool get _isRtl => AppLanguage.textDirection == TextDirection.rtl;
-
-  void _addPost() {
-    if (_postCtrl.text.trim().isEmpty) return;
-    final txt = _postCtrl.text.trim();
-    setState(() {
-      _posts.insert(0, {'id': 'user_me', 'name_ps': 'تاسو', 'name_en': 'You', 'time_ps': 'همدا اوس', 'time_en': 'Just now', 'text_ps': txt, 'text_en': txt, 'likes': 0, 'isLiked': false});
-      _postCtrl.clear();
-    });
+  void _snd() {
+    SystemSound.play(SystemSoundType.click);
+    HapticFeedback.lightImpact();
   }
 
-  void _openChat(Map<String, dynamic> p) {
-    final name = _isRtl ? p['name_ps'] : p['name_en'];
-    Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(chatId: 'room_${p['id']}', receiverName: name, receiverId: p['id'])));
+  Widget _gridCard(IconData icon, String title, Color iconColor, VoidCallback onTap) {
+    return InkWell(
+      onTap: () { _snd(); onTap(); },
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [BoxShadow(color: _primaryBlue.withValues(alpha: 0.12), blurRadius: 12, offset: const Offset(0, 4))],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: iconColor.withValues(alpha: 0.12), shape: BoxShape.circle),
+              child: Icon(icon, color: iconColor, size: 28),
+            ),
+            const SizedBox(height: 8),
+            Text(title, style: const TextStyle(color: _darkBlue, fontWeight: FontWeight.bold, fontSize: 14)),
+          ],
+        ),
+      ),
+    );
   }
 
+  void _showWalletSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [Color(0xFF0077E6), Color(0xFF004E9A)]),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('One World Wallet', style: TextStyle(color: Colors.white70, fontSize: 14)),
+                  SizedBox(height: 6),
+                  Text('\$ 123.50', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _walletAction(Icons.arrow_upward, 'Send'),
+                _walletAction(Icons.arrow_downward, 'Receive'),
+                _walletAction(Icons.qr_code, 'QR Code'),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _walletAction(IconData icon, String label) {
+    return Column(
+      children: [
+        CircleAvatar(radius: 24, backgroundColor: const Color(0xFFE6F2FF), child: Icon(icon, color: _primaryBlue)),
+        const SizedBox(height: 6),
+        Text(label, style: const TextStyle(color: _darkBlue, fontWeight: FontWeight.w600)),
+      ],
+    );
+  }
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<String>(
-      valueListenable: AppLanguage.langNotifier,
-      builder: (context, lang, _) {
-        return ListView(
-          padding: const EdgeInsets.all(10),
-          children: [
-            SizedBox(
-              height: 105,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: _stories.length,
-                itemBuilder: (ctx, i) {
-                  final st = _stories[i];
-                  final isMe = st['isMe'] == 'true';
-                  return GestureDetector(
-                    onTap: () { if (!isMe) _openChat(st); },
-                    child: Container(
-                      width: 78,
-                      margin: const EdgeInsets.symmetric(horizontal: 5),
-                      child: Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: isMe ? null : const LinearGradient(colors: [Color(0xFF0083B0), Color(0xFF00B4DB), Colors.purpleAccent]),
-                              border: isMe ? Border.all(color: Colors.grey.shade400, width: 2) : null,
-                            ),
-                            child: CircleAvatar(radius: 30, backgroundColor: isMe ? Colors.blue.shade50 : Colors.indigo.shade100, child: Icon(isMe ? Icons.add_a_photo : Icons.person, color: const Color(0xFF0A66C2), size: 28)),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(_isRtl ? st['name_ps']! : st['name_en']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 6),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFD6EAFF), Color(0xFFF4F9FF), Colors.white],
+          ),
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const CircleAvatar(backgroundColor: Color(0xFF0A66C2), child: Icon(Icons.person, color: Colors.white)),
-                        const SizedBox(width: 10),
-                        Expanded(child: TextField(controller: _postCtrl, decoration: InputDecoration(hintText: AppLanguage.t('post_hint'), border: InputBorder.none))),
-                      ],
+                    IconButton(
+                      icon: const Icon(Icons.menu, color: _darkBlue, size: 28),
+                      onPressed: () { if (widget.onOpenProfile != null) widget.onOpenProfile!(); },
                     ),
-                    const Divider(),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        TextButton.icon(onPressed: () {}, icon: const Icon(Icons.image, color: Colors.green), label: Text(AppLanguage.t('photo'))),
-                        ElevatedButton(onPressed: _addPost, style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0A66C2), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))), child: Text(AppLanguage.t('post_btn'))),
-                      ],
-                    ),
+                    const Text('ONE WORLD', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 1.2, color: _darkBlue)),
+                    IconButton(icon: const Icon(Icons.notifications_none, color: _darkBlue, size: 28), onPressed: () {}),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            ..._posts.map((post) {
-              final idx = _posts.indexOf(post);
-              return Card(
-                elevation: 2,
-                margin: const EdgeInsets.only(bottom: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    boxShadow: [BoxShadow(color: _primaryBlue.withValues(alpha: 0.2), blurRadius: 20)],
+                  ),
+                  child: const AquaGlobeIcon(size: 95),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [Color(0xFF0077E6), Color(0xFF005BB5)]),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [BoxShadow(color: _primaryBlue.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))],
+                  ),
+                  child: const Column(
+                    children: [
+                      Text('Welcome!', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                      SizedBox(height: 2),
+                      Text('Together for a better world', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.95,
                   children: [
-                    ListTile(
-                      leading: const CircleAvatar(backgroundColor: Colors.indigo, child: Icon(Icons.person, color: Colors.white)),
-                      title: Text(_isRtl ? post['name_ps'] : post['name_en'], style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text(_isRtl ? post['time_ps'] : post['time_en']),
-                      trailing: IconButton(icon: const Icon(Icons.video_call, color: Color(0xFF0A66C2), size: 28), onPressed: () => _openChat(post)),
-                    ),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: Text(_isRtl ? post['text_ps'] : post['text_en'], style: const TextStyle(fontSize: 15))),
-                    const Divider(),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        TextButton.icon(
-                          onPressed: () => setState(() { _posts[idx]['isLiked'] = !_posts[idx]['isLiked']; _posts[idx]['likes'] += _posts[idx]['isLiked'] ? 1 : -1; }),
-                          icon: Icon(post['isLiked'] ? Icons.thumb_up : Icons.thumb_up_outlined, color: post['isLiked'] ? const Color(0xFF0A66C2) : Colors.grey[700]),
-                          label: Text('${post['likes']} ${AppLanguage.t('like')}'),
+                    _gridCard(Icons.chat_bubble_rounded, 'Messages', const Color(0xFF0077E6), () {
+                      if (widget.onOpenMessages != null) { widget.onOpenMessages!(); }
+                      else { Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatScreen(chatId: 'global_chat', receiverName: 'Global Friends', receiverId: 'global'))); }
+                    }),
+                    _gridCard(Icons.live_tv_rounded, 'Live', const Color(0xFFE53935), () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const CallScreen(callId: 'one_world_live', receiverName: 'One World Live', isVideo: true)));
+                    }),
+                    _gridCard(Icons.account_balance_wallet_rounded, 'Wallet', const Color(0xFF00A884), _showWalletSheet),
+                    _gridCard(Icons.call_rounded, 'Calls', const Color(0xFF1E88E5), () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const CallScreen(callId: 'quick_call', receiverName: 'One World Call', isVideo: false)));
+                    }),
+                    _gridCard(Icons.explore_rounded, 'Discover', const Color(0xFF00897B), () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessScreen()));
+                    }),
+                    _gridCard(Icons.person_rounded, 'Profile', const Color(0xFF3949AB), () {
+                      if (widget.onOpenProfile != null) { widget.onOpenProfile!(); }
+                      else { Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())); }
+                    }),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [BoxShadow(color: _primaryBlue.withValues(alpha: 0.08), blurRadius: 10)],
+                  ),
+                  child: const Row(
+                    children: [
+                      CircleAvatar(backgroundColor: Color(0xFFE6F2FF), child: Icon(Icons.public, color: _primaryBlue)),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('One World Global Community', style: TextStyle(fontWeight: FontWeight.bold, color: _darkBlue)),
+                            SizedBox(height: 2),
+                            Text('Talk • Translate • Connect with the world', style: TextStyle(color: Colors.black54, fontSize: 12)),
+                          ],
                         ),
-                        TextButton.icon(onPressed: () => _openChat(post), icon: const Icon(Icons.chat_bubble_outline, color: Colors.teal), label: Text(AppLanguage.t('msg_call'))),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-              );
-            }),
-          ],
-        );
-      },
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
