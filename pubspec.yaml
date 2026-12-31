@@ -15,7 +15,7 @@ dependencies:
   cloud_firestore: ^5.5.0
   firebase_storage: ^12.3.6
   image_picker: ^1.1.2
-  file_picker: ^8.1.2
+    file_picker: ^13.1.0
   emoji_picker_flutter: ^3.1.0
   shared_preferences: ^2.3.3
   record: ^6.1.2
