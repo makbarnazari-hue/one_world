@@ -138,7 +138,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   ),
                   child: const AquaGlobeIcon(size: 95),
                 ),
-                const SizedBox(height: 12),
+                                const SizedBox(height: 12),
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
@@ -154,9 +154,11 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                       Text('Together for a better world', style: TextStyle(color: Colors.white70, fontSize: 13)),
                     ],
                   ),
-                      const SizedBox(height: 18),
+                ),
+                const SizedBox(height: 18),
                 GridView.count(
                   shrinkWrap: true,
+
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisCount: 3,
                   mainAxisSpacing: 12,
