@@ -177,98 +177,119 @@ class _MainHomeScreenState extends State<MainHomeScreen> with WidgetsBindingObse
           backgroundColor: _card,
           onTap: (i) { _snd(); setState(() => _tab = i); },
           type: BottomNavigationBarType.fixed,
-          selectedItemColor: _gold,
-          unselectedItemColor: Colors.grey,
-          items: [
-            BottomNavigationBarItem(icon: const Icon(Icons.home), label: AppLanguage.t('home')),
-            BottomNavigationBarItem(icon: const Icon(Icons.people), label: AppLanguage.t('friends')),
-            BottomNavigationBarItem(icon: const Icon(Icons.search), label: AppLanguage.t('search')),
-            BottomNavigationBarItem(icon: const Icon(Icons.menu), label: AppLanguage.t('menu')),
-          ],
-        ),
-      ),
+class MainHomeScreen extends StatefulWidget {
+  final User currentUser;
+  const MainHomeScreen({super.key, required this.currentUser});
+  @override
+  State<MainHomeScreen> createState() => _MainHomeScreenState();
+}
+
+class _MainHomeScreenState extends State<MainHomeScreen> {
+  int _idx = 0;
+  String _search = '';
+  final _searchCtrl = TextEditingController();
+  static const _primaryBlue = Color(0xFF0077E6);
+  static const _darkBlue = Color(0xFF004E9A);
+
+  @override
+  void initState() {
+    super.initState();
+    ZegoUIKitPrebuiltCallInvitationService().init(
+      appID: zegoAppID,
+      appSign: zegoAppSign,
+      userID: widget.currentUser.uid,
+      userName: widget.currentUser.displayName ?? widget.currentUser.email ?? 'One World User',
+      plugins: [ZegoUIKitSignalingPlugin()],
     );
   }
 
-  Widget _buildFriendsList(String uid) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('users').snapshots(),
-      builder: (ctx, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: _gold));
-        final users = snap.data!.docs.where((d) => d.id != uid).toList();
-        return ListView.builder(
-          padding: const EdgeInsets.all(10),
-          itemCount: users.length,
-          itemBuilder: (ctx, i) {
-            final data = users[i].data() as Map<String, dynamic>;
-            final name = data['name'] ?? 'User';
-            final online = data['isOnline'] == true;
-            return Card(
-              color: _card,
-              child: ListTile(
-                leading: Stack(
-                  children: [
-                    CircleAvatar(backgroundColor: _gold, child: Text(name[0].toUpperCase(), style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold))),
-                    if (online) const Positioned(right: 0, bottom: 0, child: CircleAvatar(radius: 5, backgroundColor: Colors.green)),
-                  ],
-                ),
-                title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                subtitle: Text(online ? 'Online' : (data['contact'] ?? ''), style: TextStyle(color: online ? Colors.green : Colors.white54)),
-                trailing: const Icon(Icons.chat, color: _gold),
-                onTap: () {
-                  _snd();
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(chatId: _chatRoomId(uid, users[i].id), receiverName: name, receiverId: users[i].id)));
-                },
-              ),
-            );
-          },
-        );
-      },
-    );
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
-  Widget _buildSearchUsers(String uid) {
+  String _chatId(String a, String b) => a.compareTo(b) < 0 ? '${a}_$b' : '${b}_$a';
+
+  Widget _usersList({bool onlyFriends = false}) {
+    final myUid = widget.currentUser.uid;
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           child: TextField(
             controller: _searchCtrl,
-            style: const TextStyle(color: Colors.white),
-            onChanged: (v) => setState(() => _query = v.toLowerCase()),
+            onChanged: (v) => setState(() => _search = v.trim().toLowerCase()),
+            style: const TextStyle(color: Colors.black87),
             decoration: InputDecoration(
-              hintText: 'Search...',
-              hintStyle: const TextStyle(color: Colors.white54),
-              prefixIcon: const Icon(Icons.search, color: _gold),
+              hintText: 'Search users...',
+              hintStyle: const TextStyle(color: Colors.grey),
+              prefixIcon: const Icon(Icons.search, color: _primaryBlue),
               filled: true,
-              fillColor: _card,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+              fillColor: Colors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: _primaryBlue.withValues(alpha: 0.2)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: _primaryBlue.withValues(alpha: 0.2)),
+              ),
             ),
           ),
         ),
         Expanded(
           child: StreamBuilder<QuerySnapshot>(
             stream: FirebaseFirestore.instance.collection('users').snapshots(),
-            builder: (ctx, snap) {
-              if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: _gold));
-              final list = snap.data!.docs.where((d) {
-                if (d.id == uid) return false;
-                final m = d.data() as Map<String, dynamic>;
-                return (m['name'] ?? '').toString().toLowerCase().contains(_query) || (m['contact'] ?? '').toString().toLowerCase().contains(_query);
+            builder: (context, snap) {
+              if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+              final docs = snap.data!.docs.where((d) {
+                if (d.id == myUid) return false;
+                final data = d.data() as Map<String, dynamic>;
+                final name = (data['name'] ?? '').toString().toLowerCase();
+                final contact = (data['contact'] ?? '').toString().toLowerCase();
+                if (_search.isNotEmpty && !name.contains(_search) && !contact.contains(_search)) return false;
+                return true;
               }).toList();
+              if (docs.isEmpty) {
+                return const Center(child: Text('No users found', style: TextStyle(color: Colors.black54)));
+              }
               return ListView.builder(
-                itemCount: list.length,
-                itemBuilder: (ctx, i) {
-                  final m = list[i].data() as Map<String, dynamic>;
-                  final name = m['name'] ?? 'User';
-                  return ListTile(
-                    leading: CircleAvatar(backgroundColor: _gold, child: Text(name[0].toUpperCase(), style: const TextStyle(color: Colors.black))),
-                    title: Text(name, style: const TextStyle(color: Colors.white)),
-                    subtitle: Text(m['contact'] ?? '', style: const TextStyle(color: Colors.white54)),
-                    onTap: () {
-                      _snd();
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(chatId: _chatRoomId(uid, list[i].id), receiverName: name, receiverId: list[i].id)));
-                    },
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                itemCount: docs.length,
+                itemBuilder: (context, i) {
+                  final u = docs[i].data() as Map<String, dynamic>;
+                  final name = u['name'] ?? 'One World User';
+                  final contact = u['contact'] ?? '';
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [BoxShadow(color: _primaryBlue.withValues(alpha: 0.08), blurRadius: 8)],
+                    ),
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: const Color(0xFFE6F2FF),
+                        child: Text(
+                          name.isNotEmpty ? name[0].toUpperCase() : 'U',
+                          style: const TextStyle(color: _primaryBlue, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      title: Text(name, style: const TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
+                      subtitle: Text(contact, style: const TextStyle(color: Colors.black54, fontSize: 12)),
+                      trailing: const Icon(Icons.chat_bubble_outline, color: _primaryBlue),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ChatScreen(
+                            chatId: _chatId(myUid, docs[i].id),
+                            receiverName: name,
+                            receiverId: docs[i].id,
+                          ),
+                        ),
+                      ),
+                    ),
                   );
                 },
               );
@@ -278,45 +299,84 @@ class _MainHomeScreenState extends State<MainHomeScreen> with WidgetsBindingObse
       ],
     );
   }
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      HomeFeedScreen(
+        onOpenMessages: () => setState(() => _idx = 1),
+        onOpenProfile: () => setState(() => _idx = 3),
+      ),
+      _usersList(onlyFriends: true),
+      _usersList(onlyFriends: false),
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircleAvatar(
+                radius: 42,
+                backgroundColor: Color(0xFFE6F2FF),
+                child: Icon(Icons.person, size: 46, color: _primaryBlue),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                widget.currentUser.displayName ?? 'One World User',
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _darkBlue),
+              ),
+              Text(widget.currentUser.email ?? widget.currentUser.phoneNumber ?? '', style: const TextStyle(color: Colors.black54)),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.redAccent,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: () async {
+                    ZegoUIKitPrebuiltCallInvitationService().uninit();
+                    await FirebaseAuth.instance.signOut();
+                  },
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
 
-  Widget _buildMenuPage() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          color: _card,
-          child: ListTile(
-            leading: const CircleAvatar(radius: 26, backgroundColor: _gold, child: Icon(Icons.person, color: Colors.black, size: 30)),
-            title: Text(widget.currentUser.displayName ?? 'One World User', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
-            subtitle: Text(widget.currentUser.email ?? widget.currentUser.phoneNumber ?? '', style: const TextStyle(color: Colors.white54)),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          color: _card,
-          child: ListTile(
-            leading: const Icon(Icons.language, color: _gold),
-            title: const Text('Languages (ژبې)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            onTap: _pickLanguage,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          color: _card,
-          child: ListTile(
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text('Log Out (وتل)', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-            onTap: () async {
-              _snd();
-              await _setOnline(false);
-              ZegoUIKitPrebuiltCallInvitationService().uninit();
-              await FirebaseAuth.instance.signOut();
-            },
-          ),
-        ),
-      ],
+    return Scaffold(
+      appBar: _idx == 0
+          ? null
+          : AppBar(
+              backgroundColor: Colors.white,
+              foregroundColor: _darkBlue,
+              elevation: 0.5,
+              title: Text(
+                _idx == 1 ? 'Messages' : (_idx == 2 ? 'Discover' : 'Profile'),
+                style: const TextStyle(color: _darkBlue, fontWeight: FontWeight.bold),
+              ),
+            ),
+      body: pages[_idx],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _idx,
+        onTap: (i) => setState(() => _idx = i),
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: Colors.white,
+        selectedItemColor: _primaryBlue,
+        unselectedItemColor: Colors.grey,
+        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_rounded), label: 'Messages'),
+          BottomNavigationBarItem(icon: Icon(Icons.search_rounded), label: 'Search'),
+          BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: 'Profile'),
+        ],
+      ),
     );
   }
 }
-
-
