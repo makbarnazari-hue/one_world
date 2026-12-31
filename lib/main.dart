@@ -112,15 +112,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> with WidgetsBindingObse
     _setOnline(state == AppLifecycleState.resumed);
   }
 
-  Future<void> _setOnline(bool online) async {
-    await FirebaseFirestore.instance.collection('users').doc(widget.currentUser.uid).set({
-      'isOnline': online,
-      'lastSeen': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-  }
-
-  String _chatRoomId(String u1, String u2) => u1.compareTo(u2) < 0 ? '${u1}_$u2' : '${u2}_$u1';
-  void _pickLanguage() {
+    void _pickLanguage() {
     _snd();
     showModalBottomSheet(
       context: context,
@@ -132,11 +124,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> with WidgetsBindingObse
               (e) => ListTile(
                 title: Text(e.value, style: const TextStyle(color: Colors.white)),
                 trailing: AppLanguage.currentLang == e.key ? const Icon(Icons.check, color: _gold) : null,
-                onTap: () {
+                onTap: () async {
                   _snd();
-                  setState(() => AppLanguage.currentLang = e.key);
-                  AppLanguage.langNotifier.value = e.key;
-                  Navigator.pop(ctx);
+                  await AppLanguage.changeLang(e.key);
+                  if (mounted) setState(() {});
+                  if (ctx.mounted) Navigator.pop(ctx);
                 },
               ),
             )
@@ -145,6 +137,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> with WidgetsBindingObse
     );
   }
 
+                  
   @override
   Widget build(BuildContext context) {
     final uid = widget.currentUser.uid;
