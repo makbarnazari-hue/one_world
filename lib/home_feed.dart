@@ -246,7 +246,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                         title: const Text('Send Money (پیسې لېږل)', style: TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
                         content: Column(mainAxisSize: MainAxisSize.min, children: [
                           TextField(controller: toCtrl, decoration: const InputDecoration(labelText: 'د اخیستونکي نوم یا ID')),
-                          TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'مقدار (USD $)')),
+                          TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'مقدار (USD )')),
                         ]),
                         actions: [
                           TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('لغوه')),
@@ -516,7 +516,8 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   ]),
                 ),
               ),
-
+              Container(
+                
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 color: Colors.white,
