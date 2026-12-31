@@ -535,7 +535,10 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   ),
                 ]),
               ),
+              
               ..._userPosts.map((p) => _postCard(
+                author: p['name'] ?? 'You',
+                time: p['time'] ?? 'Just now',
 
                 text: p['text'] ?? '',
                 stats: '1 Like • 0 Comments',
