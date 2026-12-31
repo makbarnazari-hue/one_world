@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:video_player/video_player.dart';
 import 'aqua_globe_icon.dart';
 import 'call_screen.dart';
 import 'groups_screen.dart';
@@ -85,13 +86,35 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       ),
     );
   }
+
   void _openReels() {
     final List<Map<String, dynamic>> reels = [
-      {'user': '@OneWorld_Official', 'desc': 'د نړۍ تر ټولو ښکلي طبیعي منظرې 🌍✨ #OneWorld #Nature', 'likes': '45.2K', 'comments': '1,230', 'color1': const Color(0xFF0077E6), 'color2': const Color(0xFF002171), 'icon': Icons.public, 'liked': false},
-      {'user': '@Kandahar_Culture', 'desc': 'د کندهار تاریخي ځایونه او ښکلی کلتور 🇦🇫❤️ #Afghanistan #Kandahar', 'likes': '82.9K', 'comments': '3,410', 'color1': const Color(0xFF00897B), 'color2': const Color(0xFF004D40), 'icon': Icons.landscape, 'liked': false},
-      {'user': '@Tech_Future', 'desc': 'د راتلونکي زمانې حیرانوونکې ټکنالوژي 🚀🤖 #Tech #Innovation', 'likes': '31.5K', 'comments': '890', 'color1': const Color(0xFF1565C0), 'color2': const Color(0xFF0D47A1), 'icon': Icons.rocket_launch, 'liked': false},
-      {'user': '@World_Sports', 'desc': 'د کرکټ او فوټبال تر ټولو په زړه پورې شیبې 🏆🏏 #Sports #Cricket', 'likes': '95.1K', 'comments': '4,120', 'color1': const Color(0xFFEF6C00), 'color2': const Color(0xFFE65100), 'icon': Icons.sports_cricket, 'liked': false},
+      {
+        'user': '@OneWorld_Official',
+        'desc': 'د نړۍ تر ټولو ښکلي طبیعي منظرې 🌍✨ #OneWorld #Nature',
+        'likes': '45.2K',
+        'comments': '1,230',
+        'url': 'https://googleapis.com',
+        'liked': false,
+      },
+      {
+        'user': '@Tech_Future',
+        'desc': 'د راتلونکي زمانې حیرانوونکې ټکنالوژي 🚀🤖 #Tech #Innovation',
+        'likes': '82.9K',
+        'comments': '3,410',
+        'url': 'https://googleapis.com',
+        'liked': false,
+      },
+      {
+        'user': '@World_Culture',
+        'desc': 'د نړۍ کلتور او ښکلي ځایونه ❤️✨ #Culture #Explore',
+        'likes': '95.1K',
+        'comments': '4,120',
+        'url': 'https://googleapis.com',
+        'liked': false,
+      },
     ];
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -106,64 +129,55 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 itemCount: reels.length,
                 itemBuilder: (context, i) {
                   final r = reels[i];
-                  bool liked = r['liked'] == true;
-                  return Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [r['color1'] as Color, r['color2'] as Color]),
-                    ),
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(r['icon'] as IconData, size: 110, color: Colors.white.withValues(alpha: 0.85)),
-                              const SizedBox(height: 16),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(20)),
-                                child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.play_arrow, color: Colors.white), SizedBox(width: 4), Text('Trending Reel • Swipe Up ⬆️', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))]),
-                              ),
-                            ],
-                          ),
+                  final bool liked = r['liked'] == true;
+                  return Stack(
+                    children: [
+                      _ReelVideoPlayer(url: r['url'] as String),
+                      Positioned(
+                        right: 14,
+                        bottom: 90,
+                        child: Column(
+                          children: [
+                            IconButton(
+                              icon: Icon(liked ? Icons.favorite : Icons.favorite_border, color: liked ? Colors.red : Colors.white, size: 34),
+                              onPressed: () => setRState(() => r['liked'] = !liked),
+                            ),
+                            Text(r['likes'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 16),
+                            IconButton(
+                              icon: const Icon(Icons.comment, color: Colors.white, size: 32),
+                              onPressed: () => _openCommentDialog(r['user'] as String),
+                            ),
+                            Text(r['comments'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 16),
+                            IconButton(
+                              icon: const Icon(Icons.share, color: Colors.white, size: 32),
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: r['desc'] as String));
+                                _toast('د ریل لینک کاپي شو!');
+                              },
+                            ),
+                          ],
                         ),
-                        Positioned(
-                          right: 14,
-                          bottom: 90,
-                          child: Column(
-                            children: [
-                              IconButton(
-                                icon: Icon(liked ? Icons.favorite : Icons.favorite_border, color: liked ? Colors.red : Colors.white, size: 34),
-                                onPressed: () => setRState(() => r['liked'] = !liked),
-                              ),
-                              Text(r['likes'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 16),
-                              IconButton(icon: const Icon(Icons.comment, color: Colors.white, size: 32), onPressed: () => _openCommentDialog(r['user'] as String)),
-                              Text(r['comments'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 16),
-                              IconButton(icon: const Icon(Icons.share, color: Colors.white, size: 32), onPressed: () { Clipboard.setData(ClipboardData(text: r['desc'] as String)); _toast('د ریل لینک کاپي شو!'); }),
-                            ],
-                          ),
+                      ),
+                      Positioned(
+                        left: 16,
+                        right: 80,
+                        bottom: 35,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              const CircleAvatar(radius: 16, backgroundColor: Colors.white, child: Icon(Icons.person, color: _blue, size: 20)),
+                              const SizedBox(width: 8),
+                              Text(r['user'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                            ]),
+                            const SizedBox(height: 8),
+                            Text(r['desc'] as String, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                          ],
                         ),
-                        Positioned(
-                          left: 16,
-                          right: 80,
-                          bottom: 35,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(children: [
-                                const CircleAvatar(radius: 16, backgroundColor: Colors.white, child: Icon(Icons.person, color: _blue, size: 20)),
-                                const SizedBox(width: 8),
-                                Text(r['user'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-                              ]),
-                              const SizedBox(height: 8),
-                              Text(r['desc'] as String, style: const TextStyle(color: Colors.white, fontSize: 14)),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   );
                 },
               ),
@@ -185,7 +199,6 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       ),
     );
   }
-
   void _openCommentDialog(String author) {
     final cCtrl = TextEditingController();
     showDialog(
@@ -208,6 +221,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       ),
     );
   }
+
   void _showWallet() {
     showModalBottomSheet(
       context: context,
@@ -228,7 +242,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   children: [
                     const Text('One World Wallet', style: TextStyle(color: Colors.white70, fontSize: 14)),
                     const SizedBox(height: 6),
-                    Text('\$ ${_balance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
+                    Text('USD ${_balance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
                   ],
                 ),
               ),
@@ -246,7 +260,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                         title: const Text('Send Money (پیسې لېږل)', style: TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
                         content: Column(mainAxisSize: MainAxisSize.min, children: [
                           TextField(controller: toCtrl, decoration: const InputDecoration(labelText: 'د اخیستونکي نوم یا ID')),
-                          TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'مقدار (USD )')),
+                          TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'مقدار (USD)')),
                         ]),
                         actions: [
                           TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('لغوه')),
@@ -257,7 +271,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                               if (amt > 0 && amt <= _balance) {
                                 setState(() => _balance -= amt);
                                 setWState(() {});
-                                _toast('\$${amt.toStringAsFixed(2)} په بریالیتوب سره ولېږل شول!');
+                                _toast('USD ${amt.toStringAsFixed(2)} په بریالیتوب سره ولېږل شول!');
                               } else {
                                 _toast('مقدار ناسم دی یا پیسې کافي نه دي');
                               }
@@ -446,7 +460,6 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       ),
     );
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -508,15 +521,15 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   child: Row(children: [
                     const Icon(Icons.account_balance_wallet, color: Colors.white, size: 32),
                     const SizedBox(width: 10),
-                                        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('One World Wallet', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                       Text('Send • Receive • Pay Globally', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                                        ])),
+                    ])),
                     Text('USD ${_balance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
                   ]),
                 ),
               ),
-                            Container(
+              Container(
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 color: Colors.white,
@@ -535,11 +548,9 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   ),
                 ]),
               ),
-              
               ..._userPosts.map((p) => _postCard(
                 author: p['name'] ?? 'You',
                 time: p['time'] ?? 'Just now',
-
                 text: p['text'] ?? '',
                 stats: '1 Like • 0 Comments',
                 liked: false,
@@ -565,6 +576,56 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
               ),
               const SizedBox(height: 20),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+class _ReelVideoPlayer extends StatefulWidget {
+  final String url;
+  const _ReelVideoPlayer({required this.url});
+
+  @override
+  State<_ReelVideoPlayer> createState() => _ReelVideoPlayerState();
+}
+
+class _ReelVideoPlayerState extends State<_ReelVideoPlayer> {
+  late VideoPlayerController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url))
+      ..initialize().then((_) {
+        if (mounted) {
+          setState(() {});
+          _controller.setLooping(true);
+          _controller.play();
+        }
+      });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_controller.value.isInitialized) {
+      return const Center(child: CircularProgressIndicator(color: Colors.white));
+    }
+    return GestureDetector(
+      onTap: () => _controller.value.isPlaying ? _controller.pause() : _controller.play(),
+      child: SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: _controller.value.size.width,
+            height: _controller.value.size.height,
+            child: VideoPlayer(_controller),
           ),
         ),
       ),
