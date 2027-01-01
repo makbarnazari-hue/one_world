@@ -680,7 +680,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     );
   }
 }
-
+}
 
 class _NativeHdReelPlayer extends StatefulWidget {
   final String videoUrl;
