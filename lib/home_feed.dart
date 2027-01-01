@@ -77,24 +77,20 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
               if (sCtrl.text.trim().isNotEmpty) {
                 setState(() => _stories.insert(0, {'title': '${sCtrl.text.trim()}\nJust now', 'bg': _blue, 'icon': Icons.auto_awesome}));
                 _toast('ستاسو کیسه خپره شوه!');
-              }
-              Navigator.pop(ctx);
-            },
-            child: const Text('خپرول'),
-          ),
-        ],
-      ),
-    );
-  }
-
+ 
   void _openReels() {
+        const p = 'https://';
+    const g1 = '${p}flutter' '.github.io/';
+    
+    const g2 = '${p}commondatastorage' '.googleapis' '.com/';
+
     final List<Map<String, dynamic>> reels = [
       {
         'user': '@OneWorld_Official',
         'desc': 'د نړۍ تر ټولو ښکلي طبیعي منظرې 🌍✨ #OneWorld #Nature',
         'likes': '45.2K',
         'comments': '1,230',
-        'url': 'https://googleapis.com',
+        'url': '${g1}assets-for-api-docs/assets/videos/bee.mp4',
         'liked': false,
       },
       {
@@ -102,7 +98,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         'desc': 'د راتلونکي زمانې حیرانوونکې ټکنالوژي 🚀🤖 #Tech #Innovation',
         'likes': '82.9K',
         'comments': '3,410',
-        'url': 'https://googleapis.com',
+        'url': '${g1}assets-for-api-docs/assets/videos/butterfly.mp4',
         'liked': false,
       },
       {
@@ -110,7 +106,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         'desc': 'د نړۍ کلتور او ښکلي ځایونه ❤️✨ #Culture #Explore',
         'likes': '95.1K',
         'comments': '4,120',
-        'url': 'https://googleapis.com',
+        'url': '${g2}gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
         'liked': false,
       },
     ];
