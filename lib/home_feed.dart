@@ -227,6 +227,142 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 left: 16,
                 right: 16,
                 child: Row(
+  Future<void> _openReels() async {
+    List<Map<String, dynamic>> reels = [
+ 
+  Future<void> _openReels() async {
+    List<Map<String, dynamic>> reels = [
+      {
+        'type': 'youtube',
+        'id': 'aqz-KE-bpKQ',
+        'user': '@OneWorld_Trending',
+        'desc': 'د نړۍ تر ټولو مشهوره ویډیو 🔥🌍 #Trending #Shorts',
+        'likes': '125K',
+        'comments': '4,510',
+        'liked': false,
+      },
+      {
+        'type': 'youtube',
+        'id': 'LXb3EKWsInQ',
+        'user': '@Nature_4K',
+        'desc': 'د طبیعت حیرانوونکې ښکلا 🌿✨ #4K #Nature',
+        'likes': '98.4K',
+        'comments': '2,890',
+        'liked': false,
+      },
+    ];
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)),
+    );
+
+    try {
+      final dmUrl = Uri.parse(
+        'https://dailymotion.com',
+      );
+      final response = await http.get(dmUrl);
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final List list = data['list'] ?? [];
+        for (var v in list) {
+          reels.add({
+            'type': 'dailymotion',
+            'id': v['id'],
+            'user': '@${v['owner.screenname'] ?? 'Dailymotion_Star'}',
+            'desc': '${v['title'] ?? 'Popular Video'} 🔥 #OneWorld #Viral',
+            'likes': '${((v['views_total'] ?? 1000) / 100).toStringAsFixed(1)}K',
+            'comments': '540',
+            'liked': false,
+          });
+        }
+      }
+    } catch (_) {}
+
+    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.black,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setRState) => SizedBox(
+          height: MediaQuery.of(context).size.height,
+          child: Stack(
+            children: [
+              PageView.builder(
+                scrollDirection: Axis.vertical,
+                itemCount: reels.length,
+                itemBuilder: (context, i) {
+                  final r = reels[i];
+                  final bool liked = r['liked'] == true;
+                  return Stack(
+                    children: [
+                      Positioned.fill(
+                        child: _UniversalReelPlayer(
+                          type: r['type'] as String,
+                          videoId: r['id'] as String,
+                        ),
+                      ),
+                      Positioned(
+                        right: 14,
+                        bottom: 90,
+                        child: Column(
+                          children: [
+                            IconButton(
+                              icon: Icon(
+                                liked ? Icons.favorite : Icons.favorite_border,
+                                color: liked ? Colors.red : Colors.white,
+                                size: 34,
+                              ),
+                              onPressed: () => setRState(() => r['liked'] = !liked),
+                            ),
+                            Text(r['likes'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 16),
+                            IconButton(
+                              icon: const Icon(Icons.comment, color: Colors.white, size: 32),
+                              onPressed: () => _openCommentDialog(r['user'] as String),
+                            ),
+                            Text(r['comments'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 16),
+                            IconButton(
+                              icon: const Icon(Icons.share, color: Colors.white, size: 32),
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: r['desc'] as String));
+                                _toast('د ریل لینک کاپي شو!');
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        left: 16,
+                        right: 80,
+                        bottom: 35,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              const CircleAvatar(radius: 16, backgroundColor: Colors.white, child: Icon(Icons.person, color: _blue, size: 20)),
+                              const SizedBox(width: 8),
+                              Text(r['user'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                            ]),
+                            const SizedBox(height: 8),
+                            Text(r['desc'] as String, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              Positioned(
+                top: 40,
+                left: 16,
+                right: 16,
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text('One World Reels', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
@@ -241,7 +377,6 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     );
   }
 
-  }
   void _openCommentDialog(String author) {
     final cCtrl = TextEditingController();
     showDialog(
@@ -625,65 +760,35 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   }
 }
 
-class _YouTubeReelPlayer extends StatefulWidget {
+class _UniversalReelPlayer extends StatefulWidget {
+  final String type;
   final String videoId;
-  const _YouTubeReelPlayer({required this.videoId});
+  const _UniversalReelPlayer({required this.type, required this.videoId});
 
   @override
-  State<_YouTubeReelPlayer> createState() => _YouTubeReelPlayerState();
+  State<_UniversalReelPlayer> createState() => _UniversalReelPlayerState();
 }
 
-class _YouTubeReelPlayerState extends State<_YouTubeReelPlayer> {
-  late YoutubePlayerController _ctrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = YoutubePlayerController(
-      initialVideoId: widget.videoId,
-      flags: const YoutubePlayerFlags(
-        autoPlay: true,
-        loop: true,
-        hideControls: true,
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: YoutubePlayer(
-        controller: _ctrl,
-        showVideoProgressIndicator: true,
-      ),
-    );
-  }
-}
-
-class _DailymotionReelPlayer extends StatefulWidget {
-  final String videoId;
-  const _DailymotionReelPlayer({required this.videoId});
-
-  @override
-  State<_DailymotionReelPlayer> createState() => _DailymotionReelPlayerState();
-}
-
-class _DailymotionReelPlayerState extends State<_DailymotionReelPlayer> {
+class _UniversalReelPlayerState extends State<_UniversalReelPlayer> {
   late final WebViewController _webCtrl;
 
   @override
   void initState() {
     super.initState();
+    final uri = widget.type == 'youtube'
+        ? Uri.https('youtube.com', '/embed/${widget.videoId}', {
+            'autoplay': '1',
+            'loop': '1',
+            'playlist': widget.videoId,
+          })
+        : Uri.https('dailymotion.com', '/embed/video/${widget.videoId}', {
+            'autoplay': '1',
+          });
+
     _webCtrl = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black)
-      ..loadRequest(Uri.parse('https://dailymotion.com{widget.videoId}?autoplay=1'));
+      ..loadRequest(uri);
   }
 
   @override
