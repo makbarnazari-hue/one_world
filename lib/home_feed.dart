@@ -268,52 +268,10 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           ),
         ),
       ),
-    );
   }
 
-                          ],
-                        ),
-                      ),
-                      Positioned(
-                        left: 16,
-                        right: 80,
-                        bottom: 35,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [
-                              const CircleAvatar(radius: 16, backgroundColor: Colors.white, child: Icon(Icons.person, color: _blue, size: 20)),
-                              const SizedBox(width: 8),
-                              Text(r['user'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-                            ]),
-                            const SizedBox(height: 8),
-                            Text(r['desc'] as String, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-              Positioned(
-                top: 40,
-                left: 16,
-                right: 16,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('One World Reels', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-                    IconButton(icon: const Icon(Icons.close, color: Colors.white, size: 30), onPressed: () => Navigator.pop(ctx)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
   void _openCommentDialog(String author) {
+
     final cCtrl = TextEditingController();
     showDialog(
       context: context,
@@ -668,11 +626,40 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
               ],
             ),
           ),
-          ..._userPosts.map((p) => _postCard(
+                    ..._userPosts.map((p) => _postCard(
                 author: p['name']!,
                 time: p['time']!,
                 text: p['text']!,
-                class _NativeHdReelPlayer extends StatefulWidget {
+                stats: '1 Like • 0 Comments',
+                liked: true,
+                onLike: () {},
+              )),
+          _postCard(
+            author: 'One World Official',
+            time: '1h ago • Public',
+            text: 'Welcome to One World! Connect with friends, watch trending reels, and manage your global wallet in one place. 🌍💙',
+            verified: true,
+            showGlobeBanner: true,
+            stats: '${_liked1 ? 1241 : 1240} Likes • 89 Comments',
+            liked: _liked1,
+            onLike: () => setState(() => _liked1 = !_liked1),
+          ),
+          _postCard(
+            author: 'Ahmad Shah',
+            time: '3h ago • Kandahar',
+            text: 'په ګډه د یو پرمختللي او روښانه راتلونکي په لور! ✨🇦🇫',
+            stats: '${_liked2 ? 315 : 314} Likes • 24 Comments',
+            liked: _liked2,
+            onLike: () => setState(() => _liked2 = !_liked2),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+class _NativeHdReelPlayer extends StatefulWidget {
   final String videoUrl;
   const _NativeHdReelPlayer({required this.videoUrl});
 
