@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:video_player/video_player.dart';
+
 import 'aqua_globe_icon.dart';
 import 'call_screen.dart';
 import 'groups_screen.dart';
@@ -90,81 +91,64 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
 
   void _openCreateStory() {
     final sCtrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        title: const Text('Create Story (نوې کیسه)', style: TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
-        content: TextField(controller: sCtrl, decoration: const InputDecoration(hintText: 'د کیسې لنډ متن ولیکئ...')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('لغوه')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
-            onPressed: () {
-              if (sCtrl.text.trim().isNotEmpty) {
-                setState(() => _stories.insert(0, {
-                      'title': '${sCtrl.text.trim()}\nJust now',
-                      'bg': _blue,
-                      'icon': Icons.auto_awesome,
-                    }));
-                _toast('ستاسو کیسه خپره شوه!');
-              }
-              Navigator.pop(ctx);
-            },
-            child: const Text('خپرول'),
-          ),
-        ],
-      ),
-    );
-  }
-  Future<void> _openReels() async {
+      Future<void> _openReels() async {
     int currentPage = 1;
     bool isLoadingMore = false;
 
     List<Map<String, dynamic>> reels = [
       {
-        'type': 'youtube',
-        'id': 'aqz-KE-bpKQ',
-        'user': '@OneWorld_Trending',
-        'desc': 'د نړۍ تر ټولو مشهوره ویډیو 🔥🌍 #Trending #Shorts',
-        'likes': '125K',
-        'comments': '4,510',
+        'url': Uri.https('commondatastorage.' 'googleapis.com', '/gtv-videos-bucket/sample/ForBiggerBlazes.mp4').toString(),
+        'user': '@OneWorld_HD',
+        'desc': 'د نړۍ تر ټولو صفا HD ویډیو 🔥🌍 #OneWorld #HD',
+        'likes': '142K',
+        'comments': '4,820',
         'liked': false,
       },
       {
-        'type': 'youtube',
-        'id': 'LXb3EKWsInQ',
+        'url': Uri.https('commondatastorage.' 'googleapis.com', '/gtv-videos-bucket/sample/ForBiggerEscapes.mp4').toString(),
         'user': '@Nature_4K',
-        'desc': 'د طبیعت حیرانوونکې ښکلا 🌿✨ #4K #Nature',
+        'desc': 'د طبیعت حیرانوونکې ښکلا 🌿✨ #Nature #Reels',
         'likes': '98.4K',
         'comments': '2,890',
         'liked': false,
       },
+      {
+        'url': Uri.https('commondatastorage.' 'googleapis.com', '/gtv-videos-bucket/sample/ForBiggerJoy.mp4').toString(),
+        'user': '@Viral_Clips',
+        'desc': 'خوندورې او تفریحي شیبې 🎬✨ #Trending #Viral',
+        'likes': '210K',
+        'comments': '6,120',
+        'liked': false,
+      },
     ];
 
-    Future<List<Map<String, dynamic>>> fetchMoreVideos(int page) async {
+    Future<List<Map<String, dynamic>>> fetchMoreHdVideos(int page) async {
       List<Map<String, dynamic>> newVideos = [];
       try {
-        final dmUrl = Uri.https('api.' 'daily' 'motion.com', '/videos', {
-          'flags': 'no_live',
-          'limit': '25',
+        final apiUrl = Uri.https('archive.org', '/advancedsearch.php', {
+          'q': 'mediatype:movies AND format:h.264',
+          'fl[]': 'identifier,title,creator',
+          'rows': '20',
           'page': '$page',
-          'fields': 'id,title,owner.screenname,views_total',
+          'output': 'json',
         });
-        final response = await http.get(dmUrl);
+        final response = await http.get(apiUrl);
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
-          final List list = data['list'] ?? [];
-          for (var v in list) {
-            newVideos.add({
-              'type': 'dailymotion',
-              'id': v['id'],
-              'user': '@${v['owner.screenname'] ?? 'OneWorld_Star'}',
-              'desc': '${v['title'] ?? 'Trending Video'} 🔥 #OneWorld #Viral',
-              'likes': '${((v['views_total'] ?? 1500) / 100).toStringAsFixed(1)}K',
-              'comments': '${(v['id'].hashCode % 900).abs() + 45}',
-              'liked': false,
-            });
+          final List docs = data['response']?['docs'] ?? [];
+          for (var doc in docs) {
+            final id = doc['identifier'];
+            if (id != null) {
+              final mp4Url = Uri.https('archive.org', '/download/$id/$id.mp4').toString();
+              newVideos.add({
+                'url': mp4Url,
+                'user': '@${(doc['creator'] ?? 'OneWorld_Creator').toString().replaceAll(' ', '_')}',
+                'desc': '${doc['title'] ?? 'HD Reel'} 🔥 #OneWorld #HD',
+                'likes': '${(id.hashCode % 90).abs() + 10}.5K',
+                'comments': '${(id.hashCode % 800).abs() + 50}',
+                'liked': false,
+              });
+            }
           }
         }
       } catch (_) {}
@@ -177,7 +161,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       builder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)),
     );
 
-    final initialBatch = await fetchMoreVideos(currentPage);
+    final initialBatch = await fetchMoreHdVideos(currentPage);
     reels.addAll(initialBatch);
 
     if (mounted) Navigator.pop(context);
@@ -199,7 +183,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   if (index >= reels.length - 4 && !isLoadingMore) {
                     isLoadingMore = true;
                     currentPage++;
-                    final more = await fetchMoreVideos(currentPage);
+                    final more = await fetchMoreHdVideos(currentPage);
                     if (more.isNotEmpty) {
                       setRState(() {
                         reels.addAll(more);
@@ -214,10 +198,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   return Stack(
                     children: [
                       Positioned.fill(
-                        child: _UniversalReelPlayer(
-                          type: r['type'] as String,
-                          videoId: r['id'] as String,
-                        ),
+                        child: _NativeHdReelPlayer(videoUrl: r['url'] as String),
                       ),
                       Positioned(
                         right: 14,
@@ -243,10 +224,53 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                             IconButton(
                               icon: const Icon(Icons.share, color: Colors.white, size: 32),
                               onPressed: () {
-                                Clipboard.setData(ClipboardData(text: r['desc'] as String));
+                                Clipboard.setData(ClipboardData(text: r['url'] as String));
                                 _toast('د ریل لینک کاپي شو!');
                               },
                             ),
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        left: 16,
+                        right: 80,
+                        bottom: 35,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              const CircleAvatar(radius: 16, backgroundColor: Colors.white, child: Icon(Icons.person, color: _blue, size: 20)),
+                              const SizedBox(width: 8),
+                              Text(r['user'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                            ]),
+                            const SizedBox(height: 8),
+                            Text(r['desc'] as String, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              Positioned(
+                top: 40,
+                left: 16,
+                right: 16,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('One World Reels', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                    IconButton(icon: const Icon(Icons.close, color: Colors.white, size: 30), onPressed: () => Navigator.pop(ctx)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
                           ],
                         ),
                       ),
@@ -648,89 +672,73 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 author: p['name']!,
                 time: p['time']!,
                 text: p['text']!,
-                stats: '1 Like • 0 Comments',
-                liked: true,
-                onLike: () {},
-              )),
-          _postCard(
-            author: 'One World Official',
-            time: '1h ago • Public',
-            text: 'Welcome to One World! Connect with friends, watch trending reels, and manage your global wallet in one place. 🌍💙',
-            verified: true,
-            showGlobeBanner: true,
-            stats: '${_liked1 ? 1241 : 1240} Likes • 89 Comments',
-            liked: _liked1,
-            onLike: () => setState(() => _liked1 = !_liked1),
-          ),
-          _postCard(
-            author: 'Ahmad Shah',
-            time: '3h ago • Kandahar',
-            text: 'په ګډه د یو پرمختللي او روښانه راتلونکي په لور! ✨🇦🇫',
-            stats: '${_liked2 ? 315 : 314} Likes • 24 Comments',
-            liked: _liked2,
-            onLike: () => setState(() => _liked2 = !_liked2),
-          ),
-          const SizedBox(height: 24),
-        ],
-      ),
-    );
-  }
-}
-
-class _UniversalReelPlayer extends StatefulWidget {
-  final String type;
-  final String videoId;
-  const _UniversalReelPlayer({required this.type, required this.videoId});
+                class _NativeHdReelPlayer extends StatefulWidget {
+  final String videoUrl;
+  const _NativeHdReelPlayer({required this.videoUrl});
 
   @override
-  State<_UniversalReelPlayer> createState() => _UniversalReelPlayerState();
+  State<_NativeHdReelPlayer> createState() => _NativeHdReelPlayerState();
 }
 
-class _UniversalReelPlayerState extends State<_UniversalReelPlayer> {
-  late final WebViewController _webCtrl;
+class _NativeHdReelPlayerState extends State<_NativeHdReelPlayer> {
+  late VideoPlayerController _ctrl;
+  bool _initialized = false;
+  bool _hasError = false;
 
   @override
   void initState() {
     super.initState();
-    final String ytSrc = Uri.https('www.' 'youtube-nocookie.com', '/embed/${widget.videoId}', {
-      'autoplay': '1',
-      'loop': '1',
-      'playlist': widget.videoId,
-      'controls': '0',
-      'playsinline': '1',
-    }).toString();
+    _ctrl = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl))
+      ..setLooping(true)
+      ..initialize().then((_) {
+        if (mounted) {
+          setState(() => _initialized = true);
+          _ctrl.play();
+        }
+      }).catchError((_) {
+        if (mounted) setState(() => _hasError = true);
+      });
+  }
 
-    final String dmSrc = Uri.https('geo.' 'daily' 'motion.com', '/player.html', {
-      'video': widget.videoId,
-      'autoplay': '1',
-      'loop': '1',
-    }).toString();
-
-    final String iframeSrc = widget.type == 'youtube' ? ytSrc : dmSrc;
-    final String baseHost = Uri.https('www.' 'daily' 'motion.com').toString();
-
-    final String htmlContent = '''
-      <!DOCTYPE html>
-      <html>
-      <body style="margin:0;padding:0;background:black;overflow:hidden;">
-        <iframe width="100%" height="100%" style="position:fixed;top:0;left:0;width:100%;height:100%;border:none;"
-          src="$iframeSrc"
-          allow="autoplay; fullscreen; encrypted-media" allowfullscreen>
-        </iframe>
-      </body>
-      </html>
-    ''';
-
-    _webCtrl = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.black)
-      ..setUserAgent('Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36')
-      ..loadHtmlString(htmlContent, baseUrl: baseHost);
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return WebViewWidget(controller: _webCtrl);
+    if (_hasError) {
+      return const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.play_circle_outline, color: Colors.white54, size: 54),
+            SizedBox(height: 8),
+            Text('بلې ویډیو ته پورته کش کړئ ↑', style: TextStyle(color: Colors.white70)),
+          ],
+        ),
+      );
+    }
+    if (!_initialized) {
+      return const Center(child: CircularProgressIndicator(color: Colors.white));
+    }
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _ctrl.value.isPlaying ? _ctrl.pause() : _ctrl.play();
+        });
+      },
+      child: SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: _ctrl.value.size.width,
+            height: _ctrl.value.size.height,
+            child: VideoPlayer(_ctrl),
+          ),
+        ),
+      ),
+    );
   }
 }
-
