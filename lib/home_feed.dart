@@ -71,15 +71,24 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         content: TextField(controller: sCtrl, decoration: const InputDecoration(hintText: 'د کیسې لنډ متن ولیکئ...')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('لغوه')),
-          ElevatedButton(
+                    ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
             onPressed: () {
               if (sCtrl.text.trim().isNotEmpty) {
                 setState(() => _stories.insert(0, {'title': '${sCtrl.text.trim()}\nJust now', 'bg': _blue, 'icon': Icons.auto_awesome}));
                 _toast('ستاسو کیسه خپره شوه!');
- 
+              }
+              Navigator.pop(ctx);
+            },
+            child: const Text('خپرول'),
+          ),
+        ],
+      ),
+    );
+  }
   void _openReels() {
-        const p = 'https://';
+    const p = 'https://';
+
     const g1 = '${p}flutter' '.github.io/';
     
     const g2 = '${p}commondatastorage' '.googleapis' '.com/';
@@ -574,10 +583,10 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             ],
           ),
         ),
-      ),
-    );
+      ),    );
   }
 }
+
 class _ReelVideoPlayer extends StatefulWidget {
   final String url;
   const _ReelVideoPlayer({required this.url});
