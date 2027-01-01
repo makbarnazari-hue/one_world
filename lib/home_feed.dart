@@ -597,7 +597,8 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessScreen()));
                 }),
                 _topPill(4, Icons.call, 'Calls', () {
-                                 Navigator.push(context, MaterialPageRoute(builder: (_) => const CallScreen(isVideo: false)));
+                                                   Navigator.push(context, MaterialPageRoute(builder: (_) => const CallScreen(isVideo: false, receiverName: 'One World')));
+
                   
                 }),
               ]),
