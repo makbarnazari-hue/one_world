@@ -657,7 +657,30 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       ),
     );
   }
+  void _openCommentDialog(String author) {
+    final cCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: Text('Comment on $author', style: const TextStyle(color: _darkBlue, fontWeight: FontWeight.bold)),
+        content: TextField(controller: cCtrl, decoration: const InputDecoration(hintText: 'خپل نظر ولیکئ...')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('لغوه')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
+            onPressed: () {
+              if (cCtrl.text.trim().isNotEmpty) _toast('ستاسو نظر ثبت شو: ${cCtrl.text.trim()}');
+              Navigator.pop(ctx);
+            },
+            child: const Text('لېږل'),
+          ),
+        ],
+      ),
+    );
+  }
 }
+
 
 class _NativeHdReelPlayer extends StatefulWidget {
   final String videoUrl;
