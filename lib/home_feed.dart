@@ -5,6 +5,10 @@ import 'aqua_globe_icon.dart';
 import 'call_screen.dart';
 import 'groups_screen.dart';
 import 'business_screen.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 class HomeFeedScreen extends StatefulWidget {
   final VoidCallback? onOpenMessages;
@@ -91,34 +95,58 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
 
     const g1 = '${p}flutter' '.github.io/';
     
-    const g2 = '${p}commondatastorage' '.googleapis' '.com/';
-
-    final List<Map<String, dynamic>> reels = [
+      Future<void> _openReels() async {
+    List<Map<String, dynamic>> reels = [
       {
-        'user': '@OneWorld_Official',
-        'desc': 'د نړۍ تر ټولو ښکلي طبیعي منظرې 🌍✨ #OneWorld #Nature',
-        'likes': '45.2K',
-        'comments': '1,230',
-        'url': '${g1}assets-for-api-docs/assets/videos/bee.mp4',
+        'type': 'youtube',
+        'id': 'aqz-KE-bpKQ',
+        'user': '@OneWorld_Trending',
+        'desc': 'د نړۍ تر ټولو مشهوره ویډیو 🔥🌍 #Trending #Shorts',
+        'likes': '125K',
+        'comments': '4,510',
         'liked': false,
       },
       {
-        'user': '@Tech_Future',
-        'desc': 'د راتلونکي زمانې حیرانوونکې ټکنالوژي 🚀🤖 #Tech #Innovation',
-        'likes': '82.9K',
-        'comments': '3,410',
-        'url': '${g1}assets-for-api-docs/assets/videos/butterfly.mp4',
-        'liked': false,
-      },
-      {
-        'user': '@World_Culture',
-        'desc': 'د نړۍ کلتور او ښکلي ځایونه ❤️✨ #Culture #Explore',
-        'likes': '95.1K',
-        'comments': '4,120',
-        'url': '${g2}gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        'type': 'youtube',
+        'id': 'LXb3EKWsInQ',
+        'user': '@Nature_4K',
+        'desc': 'د طبیعت حیرانوونکې ښکلا 🌿✨ #4K #Nature',
+        'likes': '98.4K',
+        'comments': '2,890',
         'liked': false,
       },
     ];
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)),
+    );
+
+    try {
+      final dmUrl = Uri.parse(
+        'https://dailymotion.com',
+      );
+      final response = await http.get(dmUrl);
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final List list = data['list'] ?? [];
+        for (var v in list) {
+          reels.add({
+            'type': 'dailymotion',
+            'id': v['id'],
+            'user': '@${v['owner.screenname'] ?? 'Dailymotion_Star'}',
+            'desc': '${v['title'] ?? 'Popular Video'} 🔥 #OneWorld #Viral',
+            'likes': '${((v['views_total'] ?? 1000) / 100).toStringAsFixed(1)}K',
+            'comments': '540',
+            'liked': false,
+          });
+        }
+      }
+    } catch (_) {}
+
+    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
 
     showModalBottomSheet(
       context: context,
@@ -137,14 +165,22 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   final bool liked = r['liked'] == true;
                   return Stack(
                     children: [
-                      _ReelVideoPlayer(url: r['url'] as String),
+                      Positioned.fill(
+                        child: r['type'] == 'youtube'
+                            ? _YouTubeReelPlayer(videoId: r['id'] as String)
+                            : _DailymotionReelPlayer(videoId: r['id'] as String),
+                      ),
                       Positioned(
                         right: 14,
                         bottom: 90,
                         child: Column(
                           children: [
                             IconButton(
-                              icon: Icon(liked ? Icons.favorite : Icons.favorite_border, color: liked ? Colors.red : Colors.white, size: 34),
+                              icon: Icon(
+                                liked ? Icons.favorite : Icons.favorite_border,
+                                color: liked ? Colors.red : Colors.white,
+                                size: 34,
+                              ),
                               onPressed: () => setRState(() => r['liked'] = !liked),
                             ),
                             Text(r['likes'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -178,7 +214,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                               Text(r['user'] as String, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                             ]),
                             const SizedBox(height: 8),
-                            Text(r['desc'] as String, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                            Text(r['desc'] as String, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14)),
                           ],
                         ),
                       ),
@@ -203,6 +239,8 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         ),
       ),
     );
+  }
+
   }
   void _openCommentDialog(String author) {
     final cCtrl = TextEditingController();
@@ -587,53 +625,69 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   }
 }
 
-class _ReelVideoPlayer extends StatefulWidget {
-  final String url;
-  const _ReelVideoPlayer({required this.url});
+class _YouTubeReelPlayer extends StatefulWidget {
+  final String videoId;
+  const _YouTubeReelPlayer({required this.videoId});
 
   @override
-  State<_ReelVideoPlayer> createState() => _ReelVideoPlayerState();
+  State<_YouTubeReelPlayer> createState() => _YouTubeReelPlayerState();
 }
 
-class _ReelVideoPlayerState extends State<_ReelVideoPlayer> {
-  late VideoPlayerController _controller;
+class _YouTubeReelPlayerState extends State<_YouTubeReelPlayer> {
+  late YoutubePlayerController _ctrl;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url))
-      ..initialize().then((_) {
-        if (mounted) {
-          setState(() {});
-          _controller.setLooping(true);
-          _controller.play();
-        }
-      });
+    _ctrl = YoutubePlayerController(
+      initialVideoId: widget.videoId,
+      flags: const YoutubePlayerFlags(
+        autoPlay: true,
+        loop: true,
+        hideControls: true,
+      ),
+    );
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _ctrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_controller.value.isInitialized) {
-      return const Center(child: CircularProgressIndicator(color: Colors.white));
-    }
-    return GestureDetector(
-      onTap: () => _controller.value.isPlaying ? _controller.pause() : _controller.play(),
-      child: SizedBox.expand(
-        child: FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(
-            width: _controller.value.size.width,
-            height: _controller.value.size.height,
-            child: VideoPlayer(_controller),
-          ),
-        ),
+    return Center(
+      child: YoutubePlayer(
+        controller: _ctrl,
+        showVideoProgressIndicator: true,
       ),
     );
+  }
+}
+
+class _DailymotionReelPlayer extends StatefulWidget {
+  final String videoId;
+  const _DailymotionReelPlayer({required this.videoId});
+
+  @override
+  State<_DailymotionReelPlayer> createState() => _DailymotionReelPlayerState();
+}
+
+class _DailymotionReelPlayerState extends State<_DailymotionReelPlayer> {
+  late final WebViewController _webCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _webCtrl = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.black)
+      ..loadRequest(Uri.parse('https://dailymotion.com{widget.videoId}?autoplay=1'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return WebViewWidget(controller: _webCtrl);
   }
 }
