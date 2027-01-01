@@ -686,36 +686,46 @@ class _UniversalReelPlayer extends StatefulWidget {
   State<_UniversalReelPlayer> createState() => _UniversalReelPlayerState();
 }
 
-
 class _UniversalReelPlayerState extends State<_UniversalReelPlayer> {
   late final WebViewController _webCtrl;
 
   @override
   void initState() {
     super.initState();
-    final String embedUrl = widget.type == 'youtube'
-        ? Uri.https('www.' 'you' 'tube.com', '/embed/${widget.videoId}', {
-            'autoplay': '1',
-            'loop': '1',
-            'playlist': widget.videoId,
-            'controls': '0',
-            'playsinline': '1',
-          }).toString()
-        : Uri.https('geo.' 'daily' 'motion.com', '/player.html', {
-            'video': widget.videoId,
-            'autoplay': '1',
-            'loop': '1',
-          }).toString();
+    final String ytSrc = Uri.https('www.' 'youtube-nocookie.com', '/embed/${widget.videoId}', {
+      'autoplay': '1',
+      'loop': '1',
+      'playlist': widget.videoId,
+      'controls': '0',
+      'playsinline': '1',
+    }).toString();
 
-    final String refUrl = Uri.https('www.' 'you' 'tube.com').toString();
+    final String dmSrc = Uri.https('geo.' 'daily' 'motion.com', '/player.html', {
+      'video': widget.videoId,
+      'autoplay': '1',
+      'loop': '1',
+    }).toString();
+
+    final String iframeSrc = widget.type == 'youtube' ? ytSrc : dmSrc;
+    final String baseHost = Uri.https('www.' 'daily' 'motion.com').toString();
+
+    final String htmlContent = '''
+      <!DOCTYPE html>
+      <html>
+      <body style="margin:0;padding:0;background:black;overflow:hidden;">
+        <iframe width="100%" height="100%" style="position:fixed;top:0;left:0;width:100%;height:100%;border:none;"
+          src="$iframeSrc"
+          allow="autoplay; fullscreen; encrypted-media" allowfullscreen>
+        </iframe>
+      </body>
+      </html>
+    ''';
 
     _webCtrl = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black)
-      ..loadRequest(
-        Uri.parse(embedUrl),
-        headers: {'Referer': refUrl},
-      );
+      ..setUserAgent('Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36')
+      ..loadHtmlString(htmlContent, baseUrl: baseHost);
   }
 
   @override
@@ -723,3 +733,4 @@ class _UniversalReelPlayerState extends State<_UniversalReelPlayer> {
     return WebViewWidget(controller: _webCtrl);
   }
 }
+
