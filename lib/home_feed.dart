@@ -686,6 +686,7 @@ class _UniversalReelPlayer extends StatefulWidget {
   State<_UniversalReelPlayer> createState() => _UniversalReelPlayerState();
 }
 
+
 class _UniversalReelPlayerState extends State<_UniversalReelPlayer> {
   late final WebViewController _webCtrl;
 
@@ -693,15 +694,28 @@ class _UniversalReelPlayerState extends State<_UniversalReelPlayer> {
   void initState() {
     super.initState();
     final String embedUrl = widget.type == 'youtube'
-                        ? Uri.https('www.' 'you' 'tube.com', '/embed/${widget.videoId}', {'autoplay': '1', 'loop': '1', 'playlist': widget.videoId, 'controls': '0'}).toString()
-        : Uri.https('www.' 'daily' 'motion.com', '/embed/video/${widget.videoId}', {'autoplay': '1', 'loop': '1', 'ui-logo': '0'}).toString();
+        ? Uri.https('www.' 'you' 'tube.com', '/embed/${widget.videoId}', {
+            'autoplay': '1',
+            'loop': '1',
+            'playlist': widget.videoId,
+            'controls': '0',
+            'playsinline': '1',
+          }).toString()
+        : Uri.https('geo.' 'daily' 'motion.com', '/player.html', {
+            'video': widget.videoId,
+            'autoplay': '1',
+            'loop': '1',
+          }).toString();
 
-
+    final String refUrl = Uri.https('www.' 'you' 'tube.com').toString();
 
     _webCtrl = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black)
-      ..loadRequest(Uri.parse(embedUrl));
+      ..loadRequest(
+        Uri.parse(embedUrl),
+        headers: {'Referer': refUrl},
+      );
   }
 
   @override
