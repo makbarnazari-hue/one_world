@@ -679,7 +679,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     );
   }
 
-  Widget _wBtn(IconData ic, String lbl, VoidCallback tap) => InkWell(
+    Widget _wBtn(IconData ic, String lbl, VoidCallback tap) => InkWell(
         onTap: tap,
         child: Column(children: [
           CircleAvatar(radius: 24, backgroundColor: const Color(0xFFE6F2FF), child: Icon(ic, color: _blue)),
@@ -687,12 +687,10 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           Text(lbl, style: const TextStyle(color: _darkBlue, fontWeight: FontWeight.w600)),
         ]),
       );
+  }
+}
 
-
-                    
 class _NativeHdReelPlayer extends StatefulWidget {
-  final String videoUrl;
-  const _NativeHdReelPlayer({required this.videoUrl});
 
   @override
   State<_NativeHdReelPlayer> createState() => _NativeHdReelPlayerState();
