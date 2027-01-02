@@ -683,24 +683,20 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             stats: '${_liked2 ? 315 : 314} Likes • 24 Comments',
             liked: _liked2,
             onLike: () => setState(() => _liked2 = !_liked2),
-          ),          const SizedBox(height: 24),
+             ),
+          const SizedBox(height: 24),
         ],
       ),
     );
-
-  void _openCommentDialog(String author) {
-    final cCtrl = TextEditingController();
-    showDialog(
-      context: context,
-      
-
-class _NativeHdReelPlayer extends StatefulWidget {
-
-  @override
-  State<_NativeHdReelPlayer> createState() => _NativeHdReelPlayerState();
+  }
 }
 
-class _NativeHdReelPlayerState extends State<_NativeHdReelPlayer> {
+class _NativeHdReelPlayer extends StatefulWidget {
+  final String videoUrl;
+  const _NativeHdReelPlayer({required this.videoUrl});
+
+  @override
+
   late VideoPlayerController _ctrl;
   bool _initialized = false;
   bool _hasError = false;
