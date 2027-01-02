@@ -652,12 +652,13 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             liked: _liked2,
             onLike: () => setState(() => _liked2 = !_liked2),
           ),
-          const SizedBox(height: 24),
+                    const SizedBox(height: 24),
         ],
       ),
     );
+  }
 
-  void _openCommentDialog(String author) 
+  void _openCommentDialog(String author) {
     final cCtrl = TextEditingController();
     showDialog(
       context: context,
@@ -678,7 +679,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         ],
       ),
     );
-    }
+  }
 
   Widget _wBtn(IconData ic, String lbl, VoidCallback tap) => InkWell(
         onTap: tap,
@@ -689,9 +690,6 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         ]),
       );
 }
-
-
-
 
 class _NativeHdReelPlayer extends StatefulWidget {
   final String videoUrl;
