@@ -657,7 +657,6 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       ),
     );
   }
-
   void _openCommentDialog(String author) {
     final cCtrl = TextEditingController();
     showDialog(
@@ -688,7 +687,8 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           const SizedBox(height: 6),
           Text(lbl, style: const TextStyle(color: _darkBlue, fontWeight: FontWeight.w600)),
         ]),
-                      );
+      );
+  }
 }
 
 class _NativeHdReelPlayer extends StatefulWidget {
@@ -758,6 +758,11 @@ class _NativeHdReelPlayerState extends State<_NativeHdReelPlayer> {
           ),
         ),
       ),
+    );
+  }
+}
+
+  
     );
   }
 }
