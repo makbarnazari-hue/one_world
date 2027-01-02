@@ -651,12 +651,12 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             stats: '${_liked2 ? 315 : 314} Likes • 24 Comments',
             liked: _liked2,
             onLike: () => setState(() => _liked2 = !_liked2),
-          ),
-                    const SizedBox(height: 24),
+          ),          const SizedBox(height: 24),
         ],
       ),
     );
   }
+
   void _openCommentDialog(String author) {
     final cCtrl = TextEditingController();
     showDialog(
@@ -688,9 +688,9 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           Text(lbl, style: const TextStyle(color: _darkBlue, fontWeight: FontWeight.w600)),
         ]),
       );
-  
 }
 
+                    
 class _NativeHdReelPlayer extends StatefulWidget {
   final String videoUrl;
   const _NativeHdReelPlayer({required this.videoUrl});
