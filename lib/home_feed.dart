@@ -691,15 +691,20 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   }
 }
 
-class _NativeHdReelPlayer extends StatefulWidget {
+class NativeHdReelPlayer extends StatefulWidget {
   final String videoUrl;
-  const _NativeHdReelPlayer({required this.videoUrl});
+  const NativeHdReelPlayer({super.key, required this.videoUrl});
 
   @override
+  State<NativeHdReelPlayer> createState() => _NativeHdReelPlayerState();
+}
 
+class _NativeHdReelPlayerState extends State<NativeHdReelPlayer> {
   late VideoPlayerController _ctrl;
   bool _initialized = false;
   bool _hasError = false;
+
+  
 
   @override
   void initState() {
