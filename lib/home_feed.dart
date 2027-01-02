@@ -688,7 +688,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           Text(lbl, style: const TextStyle(color: _darkBlue, fontWeight: FontWeight.w600)),
         ]),
       );
-  }
+  
 }
 
 class _NativeHdReelPlayer extends StatefulWidget {
