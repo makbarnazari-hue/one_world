@@ -656,7 +656,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         ],
       ),
     );
-  }
+}
   void _openCommentDialog(String author) {
     final cCtrl = TextEditingController();
     showDialog(
